@@ -73,17 +73,19 @@ std::string_view token_kind_to_string(const TokenKind kind)
         return "Identifier";
     case TokenKind::Eof:
         return "Eof";
+    case TokenKind::Error:
+        return "Error";
     default:
-        HE_PANIC("Encountered an unknown token kind (token_kind={})", static_cast<u8>(kind));
+        return "Unknown";
     }
 }
 
 std::string token_to_string(const Token &token)
 {
     return fmt::format(
-        "Token {{ kind: {}, lexeme: \"{}\", span: {} }}",
+        "Token {{ kind: {}, lexeme: {}, span: {} }}",
         token_kind_to_string(token.kind),
-        token.lexeme,
+        fmt::format("{:?}", token.lexeme),
         span_to_string(token.span));
 }
 
@@ -93,7 +95,7 @@ void dump_tokens(const std::span<const Token> tokens)
         return;
     }
 
-    for (size_t i = 0; i < tokens.size() - 1; ++i) {
+    for (usize i = 0; i < tokens.size() - 1; ++i) {
         HE_INFO("|- {}", token_to_string(tokens[i]));
     }
 
