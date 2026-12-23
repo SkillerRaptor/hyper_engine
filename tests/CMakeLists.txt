@@ -8,11 +8,21 @@ enable_testing()
 
 include(${Catch2_SOURCE_DIR}/extras/Catch.cmake)
 
-set(HEADERS
-        include/dynamic_test_invoker.hpp)
-
 set(SOURCES
-        src/hyper_script/integration/pipeline_tests.cpp)
+        src/hyper_test/hyper_script/ast_serializer.cpp
+        src/hyper_test/hyper_script/pipeline_tests.cpp
+        src/hyper_test/hyper_script/token_serializer.cpp
+        src/hyper_test/utilities/dynamic_test_invoker.cpp
+        src/hyper_test/utilities/file_utils.cpp
+        src/hyper_test/utilities/golden_file.cpp)
+
+set(HEADERS
+        include/hyper_test/hyper_script/ast_serializer.hpp
+        include/hyper_test/hyper_script/token_serializer.hpp
+        include/hyper_test/utilities/dynamic_test_invoker.hpp
+        include/hyper_test/utilities/file_utils.hpp
+        include/hyper_test/utilities/golden_file.hpp
+        include/hyper_test/utilities/test_case.hpp)
 
 add_executable(tests ${SOURCES} ${HEADERS})
 target_link_libraries(

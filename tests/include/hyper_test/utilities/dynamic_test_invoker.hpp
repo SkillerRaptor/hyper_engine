@@ -10,6 +10,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+namespace he::test {
+
 class DynamicTestInvoker : public Catch::ITestInvoker {
 public:
     explicit DynamicTestInvoker(std::function<void()> test_callback)
@@ -17,13 +19,12 @@ public:
     {
     }
 
-    void invoke() const override { m_test_callback(); }
+    void invoke() const override;
 
 private:
     std::function<void()> m_test_callback;
 };
 
-Catch::Detail::unique_ptr<DynamicTestInvoker> create_dynamic_test_invoker(std::function<void()> test_callback)
-{
-    return Catch::Detail::make_unique<DynamicTestInvoker>(std::move(test_callback));
-}
+Catch::Detail::unique_ptr<DynamicTestInvoker> create_dynamic_test_invoker(std::function<void()> test_callback);
+
+} // namespace he::test
