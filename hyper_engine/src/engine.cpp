@@ -26,7 +26,7 @@ Engine::Engine()
     m_graphics_device = rhi::GraphicsDevice::create(rhi::GraphicsApi::Vulkan, *m_window);
 
     constexpr std::string_view source = R"(
-fn foo() {
+def foo() {
     let a = 0;
     let b = a + 10;
     let c = a + b;

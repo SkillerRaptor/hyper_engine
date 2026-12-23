@@ -15,17 +15,17 @@ std::unique_ptr<AstNode> Parser::parse() { return parse_translation_unit_declara
 std::unique_ptr<Declaration> Parser::parse_declaration()
 {
     switch (current_token()->kind) {
-    case TokenKind::Fn:
+    case TokenKind::Def:
         return parse_function_declaration();
     default:
-        expected(TokenKind::Fn);
+        expected(TokenKind::Def);
         return nullptr;
     }
 }
 
 std::unique_ptr<Declaration> Parser::parse_function_declaration()
 {
-    if (!consume(TokenKind::Fn)) {
+    if (!consume(TokenKind::Def)) {
         return nullptr;
     }
 
@@ -403,7 +403,7 @@ void Parser::synchronize_declaration()
 {
     while (!has_reached_end()) {
         switch (current_token()->kind) {
-        case TokenKind::Fn:
+        case TokenKind::Def:
             return;
         default:
             consume();
@@ -573,10 +573,10 @@ std::string_view Parser::token_kind_to_string(const TokenKind kind)
         return ">";
     case TokenKind::GreaterEqual:
         return ">=";
+    case TokenKind::Def:
+        return "def";
     case TokenKind::Else:
         return "else";
-    case TokenKind::Fn:
-        return "fn";
     case TokenKind::If:
         return "if";
     case TokenKind::Let:

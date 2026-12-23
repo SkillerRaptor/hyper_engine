@@ -35,8 +35,8 @@ enum class TokenKind : u8 {
     Greater,
     GreaterEqual,
 
+    Def,
     Else,
-    Fn,
     If,
     Let,
     While,

@@ -1,4 +1,4 @@
-fn main() {
+def main() {
     let x = 15;
     let y = 20;
     let result = 0;

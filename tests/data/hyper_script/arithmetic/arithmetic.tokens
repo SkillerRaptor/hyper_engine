@@ -1,8 +1,8 @@
-Fn "fn" 1:1
-Identifier "main" 1:4
-LeftParenthesis "(" 1:8
-RightParenthesis ")" 1:9
-LeftBrace "{" 1:11
+Def "def" 1:1
+Identifier "main" 1:5
+LeftParenthesis "(" 1:9
+RightParenthesis ")" 1:10
+LeftBrace "{" 1:12
 Let "let" 2:5
 Identifier "a" 2:9
 Equal "=" 2:11

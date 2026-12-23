@@ -43,10 +43,10 @@ Token Lexer::next_token()
     if (std::isalpha(static_cast<unsigned char>(current_character)) || current_character == '_') {
         Token token = lex_identifier(start_index);
 
-        if (token.lexeme == "else") {
+        if (token.lexeme == "def") {
+            token.kind = TokenKind::Def;
+        } else if (token.lexeme == "else") {
             token.kind = TokenKind::Else;
-        } else if (token.lexeme == "fn") {
-            token.kind = TokenKind::Fn;
         } else if (token.lexeme == "if") {
             token.kind = TokenKind::If;
         } else if (token.lexeme == "let") {

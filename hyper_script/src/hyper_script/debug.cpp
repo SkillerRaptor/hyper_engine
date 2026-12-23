@@ -57,10 +57,10 @@ std::string_view token_kind_to_string(const TokenKind kind)
         return "Greater";
     case TokenKind::GreaterEqual:
         return "GreaterEqual";
+    case TokenKind::Def:
+        return "Def";
     case TokenKind::Else:
         return "Else";
-    case TokenKind::Fn:
-        return "Fn";
     case TokenKind::If:
         return "If";
     case TokenKind::Let:

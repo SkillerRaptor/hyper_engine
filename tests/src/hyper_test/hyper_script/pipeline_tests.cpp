@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <fstream>
 #include <functional>
 #include <string>
 
@@ -24,6 +25,8 @@
 #include "hyper_test/utilities/test_case.hpp"
 
 namespace he::test {
+
+static bool should_update_golden_files() { return std::getenv("UPDATE_GOLDEN") != nullptr; }
 
 static void run_pipeline_test(const std::filesystem::path &directory)
 {
@@ -56,6 +59,12 @@ static void run_pipeline_test(const std::filesystem::path &directory)
         REQUIRE_FALSE(diagnostic_engine.has_errors());
 
         const std::string output = serialize_tokens(source_manager, tokens);
+        if (should_update_golden_files()) {
+            std::ofstream out(tokens_file, std::ios::binary);
+            out << output;
+            REQUIRE(out.good());
+        }
+
         assert_golden_file(tokens_file, output, "Lexer");
     }
 
@@ -67,6 +76,12 @@ static void run_pipeline_test(const std::filesystem::path &directory)
         REQUIRE_FALSE(diagnostic_engine.has_errors());
 
         const std::string output = serialize_ast(*ast);
+        if (should_update_golden_files()) {
+            std::ofstream out(ast_file, std::ios::binary);
+            out << output;
+            REQUIRE(out.good());
+        }
+
         assert_golden_file(ast_file, output, "Parser");
     }
 }
