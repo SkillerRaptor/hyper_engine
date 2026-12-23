@@ -349,7 +349,7 @@ static void assert_golden_match(
         return;
     }
 
-    const std::string expected_content = filesystem::read_to_string(golden_path.string()).value();
+    const std::string expected_content = core::fs::read_to_string(golden_path.string()).value();
 
     const std::string normalized_actual = sanitize(actual_content);
     const std::string normalized_expected = sanitize(expected_content);
@@ -396,7 +396,7 @@ static void run_pipeline_test(const std::filesystem::path &test_dir)
     script::DiagnosticEngine diagnostic_engine;
 
     const script::SourceId source_id
-        = source_manager.add_file(test_name + ".hyper", filesystem::read_to_string(source_file.string()).value());
+        = source_manager.add_file(test_name + ".hyper", core::fs::read_to_string(source_file.string()).value());
 
     INFO(source_manager.get_path(source_id));
     INFO(source_manager.get_source(source_id));
