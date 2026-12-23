@@ -30,11 +30,15 @@ public:
 private:
     Token next_token();
 
-    Token lex_number(size_t start_index);
-    Token lex_identifier(size_t start_index);
+    Token lex_number(usize start_index);
+    Token lex_identifier(usize start_index);
 
-    char advance();
-    char peek() const;
+    static TokenKind get_keyword_kind(std::string_view identifier);
+
+    std::optional<char> advance();
+    std::optional<char> peek(usize offset = 0) const;
+    bool match(char expected);
+
     void skip_whitespaces();
 
     bool has_reached_end() const;

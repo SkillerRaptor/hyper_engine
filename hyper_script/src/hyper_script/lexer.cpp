@@ -34,28 +34,19 @@ Token Lexer::next_token()
 
     const usize start_index = m_current_index;
 
-    if (has_reached_end()) {
-        return Token(TokenKind::Eof, "", make_span(start_index));
+    const std::optional<char> character = advance();
+    if (!character.has_value()) {
+        return Token {
+            .kind = TokenKind::Eof,
+            .lexeme = "",
+            .span = make_span(start_index),
+        };
     }
 
-    const char current_character = advance();
+    const char current_character = character.value();
 
     if (std::isalpha(static_cast<unsigned char>(current_character)) || current_character == '_') {
-        Token token = lex_identifier(start_index);
-
-        if (token.lexeme == "def") {
-            token.kind = TokenKind::Def;
-        } else if (token.lexeme == "else") {
-            token.kind = TokenKind::Else;
-        } else if (token.lexeme == "if") {
-            token.kind = TokenKind::If;
-        } else if (token.lexeme == "let") {
-            token.kind = TokenKind::Let;
-        } else if (token.lexeme == "while") {
-            token.kind = TokenKind::While;
-        }
-
-        return token;
+        return lex_identifier(start_index);
     }
 
     if (std::isdigit(static_cast<unsigned char>(current_character))) {
@@ -63,8 +54,12 @@ Token Lexer::next_token()
     }
 
     auto make_token = [&](const TokenKind kind) {
-        const size_t length = m_current_index - start_index;
-        return Token(kind, m_source.substr(start_index, length), make_span(start_index));
+        const usize length = m_current_index - start_index;
+        return Token {
+            .kind = kind,
+            .lexeme = m_source.substr(start_index, length),
+            .span = make_span(start_index),
+        };
     };
 
     switch (current_character) {
@@ -87,14 +82,9 @@ Token Lexer::next_token()
     case '/':
         return make_token(TokenKind::Slash);
     case '=':
-        if (peek() == '=') {
-            advance();
-            return make_token(TokenKind::EqualEqual);
-        }
-        return make_token(TokenKind::Equal);
+        return make_token(match('=') ? TokenKind::EqualEqual : TokenKind::Equal);
     case '!':
-        if (peek() == '=') {
-            advance();
+        if (match('=')) {
             return make_token(TokenKind::NotEqual);
         }
 
@@ -104,17 +94,9 @@ Token Lexer::next_token()
 
         return make_token(TokenKind::Error);
     case '<':
-        if (peek() == '=') {
-            advance();
-            return make_token(TokenKind::LessEqual);
-        }
-        return make_token(TokenKind::Less);
+        return make_token(match('=') ? TokenKind::LessEqual : TokenKind::Less);
     case '>':
-        if (peek() == '=') {
-            advance();
-            return make_token(TokenKind::GreaterEqual);
-        }
-        return make_token(TokenKind::Greater);
+        return make_token(match('=') ? TokenKind::GreaterEqual : TokenKind::Greater);
     default:
         m_diagnostics.emit_error("unexpected character")
             .with_label(make_span(start_index), std::nullopt, LabelStyle::Primary)
@@ -124,65 +106,138 @@ Token Lexer::next_token()
     }
 }
 
-Token Lexer::lex_number(const size_t start_index)
+Token Lexer::lex_number(const usize start_index)
 {
-    while (std::isdigit(static_cast<unsigned char>(peek()))) {
-        advance();
-    }
+    HE_ASSERT(start_index < m_current_index);
+    HE_ASSERT(m_current_index <= m_source.size());
 
-    const std::string_view value = m_source.substr(start_index, m_current_index - start_index);
-    return Token(TokenKind::IntegerLiteral, value, make_span(start_index));
-}
-
-Token Lexer::lex_identifier(const size_t start_index)
-{
-    // NOTE: We can check if the character is a digit or alphabetic and assume that the first character will always
-    // be not a digit, because under normal circumstances this function should be called with a valid first character.
-    while (std::isalnum(static_cast<unsigned char>(peek())) || peek() == '_') {
-        advance();
-    }
-
-    const std::string_view value = m_source.substr(start_index, m_current_index - start_index);
-    return Token(TokenKind::Identifier, value, make_span(start_index));
-}
-
-char Lexer::advance()
-{
-    if (has_reached_end()) {
-        return '\0';
-    }
-
-    const char character = m_source[m_current_index];
-    m_current_index += 1;
-
-    return character;
-}
-
-char Lexer::peek() const
-{
-    if (has_reached_end()) {
-        return '\0';
-    }
-
-    return m_source[m_current_index];
-}
-
-void Lexer::skip_whitespaces()
-{
-    while (!has_reached_end()) {
-        const char c = peek();
-        if (c != ' ' && c != '\t' && c != '\n' && c != '\r') {
+    while (const std::optional<char> character = peek()) {
+        if (!std::isdigit(character.value())) {
             break;
         }
 
         advance();
     }
+
+    const std::string_view value = m_source.substr(start_index, m_current_index - start_index);
+
+    return Token {
+        .kind = TokenKind::IntegerLiteral,
+        .lexeme = value,
+        .span = make_span(start_index),
+    };
 }
 
-bool Lexer::has_reached_end() const { return m_current_index >= m_source.length(); }
+Token Lexer::lex_identifier(const usize start_index)
+{
+    HE_ASSERT(start_index < m_current_index);
+    HE_ASSERT(m_current_index <= m_source.size());
+
+    while (const std::optional<char> character = peek()) {
+        const char c = character.value();
+
+        if (!std::isalnum(c) && c != '_') {
+            break;
+        }
+
+        advance();
+    }
+
+    const std::string_view value = m_source.substr(start_index, m_current_index - start_index);
+
+    return Token {
+        .kind = get_keyword_kind(value),
+        .lexeme = value,
+        .span = make_span(start_index),
+    };
+}
+
+TokenKind Lexer::get_keyword_kind(const std::string_view identifier)
+{
+    if (identifier == "def") {
+        return TokenKind::Def;
+    }
+
+    if (identifier == "else") {
+        return TokenKind::Else;
+    }
+
+    if (identifier == "if") {
+        return TokenKind::If;
+    }
+
+    if (identifier == "let") {
+        return TokenKind::Let;
+    }
+
+    if (identifier == "while") {
+        return TokenKind::While;
+    }
+
+    return TokenKind::Identifier;
+}
+
+std::optional<char> Lexer::advance()
+{
+    HE_ASSERT(m_current_index <= m_source.size());
+
+    if (has_reached_end()) {
+        return std::nullopt;
+    }
+
+    return m_source[m_current_index++];
+}
+
+std::optional<char> Lexer::peek(const usize offset) const
+{
+    HE_ASSERT(m_current_index <= m_source.size());
+
+    if (offset >= m_source.size() - m_current_index) {
+        return std::nullopt;
+    }
+
+    return m_source[m_current_index + offset];
+}
+
+bool Lexer::match(const char expected)
+{
+    const std::optional<char> character = peek();
+    if (!character.has_value() || character.value() != expected) {
+        return false;
+    }
+
+    advance();
+
+    return true;
+}
+
+void Lexer::skip_whitespaces()
+{
+    while (const std::optional<char> character = peek()) {
+        switch (character.value()) {
+        case ' ':
+        case '\t':
+        case '\n':
+        case '\r':
+            advance();
+            break;
+        default:
+            return;
+        }
+    }
+}
+
+bool Lexer::has_reached_end() const
+{
+    HE_ASSERT(m_current_index <= m_source.size());
+    return m_current_index == m_source.length();
+}
 
 Span Lexer::make_span(const usize start) const
 {
+    HE_ASSERT(start <= m_current_index);
+    HE_ASSERT(m_current_index <= m_source.size());
+
     return Span {
         .source_id = m_source_id,
         .start_offset = start,

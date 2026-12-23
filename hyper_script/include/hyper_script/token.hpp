@@ -52,13 +52,6 @@ struct Token {
     TokenKind kind;
     std::string_view lexeme;
     Span span;
-
-    Token(const TokenKind kind, const std::string_view lexeme, const Span span)
-        : kind(kind)
-        , lexeme(lexeme)
-        , span(span)
-    {
-    }
 };
 
 } // namespace he::script
