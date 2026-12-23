@@ -14,9 +14,12 @@ std::unique_ptr<AstNode> Parser::parse() { return parse_translation_unit_declara
 
 std::unique_ptr<Declaration> Parser::parse_declaration()
 {
-    switch (current_token()->kind) {
+    switch (current_token().kind) {
     case TokenKind::Def:
         return parse_function_declaration();
+    case TokenKind::Error:
+        consume();
+        return nullptr;
     default:
         expected(TokenKind::Def);
         return nullptr;
@@ -56,14 +59,18 @@ std::unique_ptr<Declaration> Parser::parse_translation_unit_declaration()
 {
     std::vector<std::unique_ptr<Declaration>> declarations;
 
-    while (!has_reached_end() && !match(TokenKind::Eof)) {
-        std::unique_ptr<Declaration> declaration = parse_declaration();
-        if (!declaration) {
+    while (!has_reached_end()) {
+        const usize previous_index = m_current_token_index;
+
+        if (std::unique_ptr<Declaration> declaration = parse_declaration()) {
+            declarations.push_back(std::move(declaration));
+        } else {
             synchronize_declaration();
-            continue;
         }
 
-        declarations.push_back(std::move(declaration));
+        if (m_current_token_index == previous_index && !has_reached_end()) {
+            consume();
+        }
     }
 
     return std::make_unique<TranslationUnitDeclaration>(std::move(declarations));
@@ -98,7 +105,7 @@ std::unique_ptr<Declaration> Parser::parse_variable_declaration()
 
 std::unique_ptr<Expression> Parser::parse_primary_expression()
 {
-    switch (current_token()->kind) {
+    switch (current_token().kind) {
     case TokenKind::IntegerLiteral: {
         std::unique_ptr<Literal> literal = parse_integer_literal();
         if (!literal) {
@@ -108,11 +115,14 @@ std::unique_ptr<Expression> Parser::parse_primary_expression()
         return std::make_unique<LiteralExpression>(std::move(literal));
     }
     case TokenKind::Identifier:
-        if (peek_token()->kind == TokenKind::LeftParenthesis) {
+        if (peek_token().kind == TokenKind::LeftParenthesis) {
             return parse_call_expression();
         }
 
         return parse_variable_expression();
+    case TokenKind::Error:
+        consume();
+        return nullptr;
     default:
         expected({ TokenKind::IntegerLiteral, TokenKind::Identifier });
         return nullptr;
@@ -126,10 +136,16 @@ std::unique_ptr<Expression> Parser::parse_binary_expression(const u8 precedence)
         return nullptr;
     }
 
-    while (get_operator_precedence(current_token()->kind) > precedence) {
+    while (true) {
+        const std::optional<u8> current_precedence = get_operator_precedence(current_token().kind);
+
+        if (!current_precedence.has_value() || current_precedence.value() <= precedence) {
+            break;
+        }
+
         const TokenKind operation_kind = consume().kind;
 
-        const BinaryOperation operation = [&]() {
+        const std::optional<BinaryOperation> operation = [&]() -> std::optional<BinaryOperation> {
             switch (operation_kind) {
             case TokenKind::Plus:
                 return BinaryOperation::Addition;
@@ -152,18 +168,20 @@ std::unique_ptr<Expression> Parser::parse_binary_expression(const u8 precedence)
             case TokenKind::GreaterEqual:
                 return BinaryOperation::GreaterThanOrEqual;
             default:
-                HE_UNREACHABLE();
+                return std::nullopt;
             }
         }();
 
-        const u8 current_precedence = get_operator_precedence(operation_kind);
+        if (!operation.has_value()) {
+            return nullptr;
+        }
 
-        std::unique_ptr<Expression> right = parse_binary_expression(current_precedence);
+        std::unique_ptr<Expression> right = parse_binary_expression(current_precedence.value());
         if (!right) {
             return nullptr;
         }
 
-        left = std::make_unique<BinaryExpression>(operation, std::move(left), std::move(right));
+        left = std::make_unique<BinaryExpression>(operation.value(), std::move(left), std::move(right));
     }
 
     return left;
@@ -181,9 +199,15 @@ std::unique_ptr<Expression> Parser::parse_call_expression()
     }
 
     std::vector<std::unique_ptr<Expression>> arguments;
+
     if (!match(TokenKind::RightParenthesis)) {
         // TODO: Continue parsing arguments
+
         std::unique_ptr<Expression> argument = parse_binary_expression(0);
+        if (!argument) {
+            return nullptr;
+        }
+
         arguments.push_back(std::move(argument));
     }
 
@@ -212,18 +236,29 @@ std::unique_ptr<Literal> Parser::parse_integer_literal()
     }
 
     u32 value = 0;
-    const std::from_chars_result result
-        = std::from_chars(token->lexeme.data(), token->lexeme.data() + token->lexeme.size(), value);
 
-    HE_ASSERT(result.ptr == token->lexeme.data() + token->lexeme.size());
-    HE_ASSERT(result.ec == std::errc());
+    const char *begin = token->lexeme.data();
+    const char *end = begin + token->lexeme.size();
+
+    const std::from_chars_result result = std::from_chars(begin, end, value);
+
+    if (result.ec == std::errc::result_out_of_range) {
+        m_diagnostics.emit_error("integer literal is too large")
+            .with_label(token->span, std::nullopt, LabelStyle::Primary);
+        return nullptr;
+    }
+
+    if (result.ec != std::errc() || result.ptr != end) {
+        m_diagnostics.emit_error("invalid integer literal").with_label(token->span, std::nullopt, LabelStyle::Primary);
+        return nullptr;
+    }
 
     return std::make_unique<IntegerLiteral>(value);
 }
 
 std::unique_ptr<Statement> Parser::parse_statement()
 {
-    switch (current_token()->kind) {
+    switch (current_token().kind) {
     case TokenKind::If:
         return parse_if_statement();
     case TokenKind::Let: {
@@ -237,7 +272,7 @@ std::unique_ptr<Statement> Parser::parse_statement()
     case TokenKind::While:
         return parse_while_statement();
     case TokenKind::Identifier: {
-        switch (peek_token()->kind) {
+        switch (peek_token().kind) {
         case TokenKind::LeftParenthesis: {
             std::unique_ptr<Expression> expression = parse_call_expression();
             if (!expression) {
@@ -258,6 +293,9 @@ std::unique_ptr<Statement> Parser::parse_statement()
             return nullptr;
         }
     }
+    case TokenKind::Error:
+        consume();
+        return nullptr;
     default:
         expected({ TokenKind::If, TokenKind::Let, TokenKind::While, TokenKind::Identifier });
         return nullptr;
@@ -289,21 +327,23 @@ std::unique_ptr<Statement> Parser::parse_assign_statement()
 
 std::unique_ptr<Statement> Parser::parse_compound_statement()
 {
-    // TODO: Fix crash if a brace is missing, because it will try to either sync or not skip it, but
-    // the problem is that it needs to be depth aware
     if (!consume(TokenKind::LeftBrace)) {
         return nullptr;
     }
 
     std::vector<std::unique_ptr<Statement>> statements;
     while (!has_reached_end() && !match(TokenKind::RightBrace)) {
-        std::unique_ptr<Statement> statement = parse_statement();
-        if (!statement) {
+        const usize previous_index = m_current_token_index;
+
+        if (std::unique_ptr<Statement> statement = parse_statement()) {
+            statements.push_back(std::move(statement));
+        } else {
             synchronize_statement();
-            continue;
         }
 
-        statements.push_back(std::move(statement));
+        if (m_current_token_index == previous_index && !has_reached_end() && !match(TokenKind::RightBrace)) {
+            consume();
+        }
     }
 
     if (!consume(TokenKind::RightBrace)) {
@@ -319,24 +359,22 @@ std::unique_ptr<Statement> Parser::parse_if_statement()
         return nullptr;
     }
 
-    bool has_errors = false;
-
     if (!consume(TokenKind::LeftParenthesis)) {
-        has_errors = true;
+        return nullptr;
     }
 
     std::unique_ptr<Expression> condition = parse_binary_expression(0);
     if (!condition) {
-        has_errors = true;
+        return nullptr;
     }
 
     if (!consume(TokenKind::RightParenthesis)) {
-        has_errors = true;
+        return nullptr;
     }
 
     std::unique_ptr<Statement> then_body = parse_compound_statement();
     if (!then_body) {
-        has_errors = true;
+        return nullptr;
     }
 
     std::unique_ptr<Statement> else_body = nullptr;
@@ -345,12 +383,8 @@ std::unique_ptr<Statement> Parser::parse_if_statement()
 
         else_body = parse_compound_statement();
         if (!else_body) {
-            has_errors = true;
+            return nullptr;
         }
-    }
-
-    if (has_errors) {
-        return nullptr;
     }
 
     return std::make_unique<IfStatement>(std::move(condition), std::move(then_body), std::move(else_body));
@@ -362,27 +396,21 @@ std::unique_ptr<Statement> Parser::parse_while_statement()
         return nullptr;
     }
 
-    bool has_errors = false;
-
     if (!consume(TokenKind::LeftParenthesis)) {
-        has_errors = true;
+        return nullptr;
     }
 
     std::unique_ptr<Expression> condition = parse_binary_expression(0);
     if (!condition) {
-        has_errors = true;
+        return nullptr;
     }
 
     if (!consume(TokenKind::RightParenthesis)) {
-        has_errors = true;
+        return nullptr;
     }
 
     std::unique_ptr<Statement> body = parse_compound_statement();
     if (!body) {
-        has_errors = true;
-    }
-
-    if (has_errors) {
         return nullptr;
     }
 
@@ -402,7 +430,7 @@ std::optional<std::string_view> Parser::parse_identifier()
 void Parser::synchronize_declaration()
 {
     while (!has_reached_end()) {
-        switch (current_token()->kind) {
+        switch (current_token().kind) {
         case TokenKind::Def:
             return;
         default:
@@ -415,12 +443,11 @@ void Parser::synchronize_declaration()
 void Parser::synchronize_statement()
 {
     while (!has_reached_end()) {
-        switch (current_token()->kind) {
+        switch (current_token().kind) {
         case TokenKind::Semicolon:
             consume();
             return;
         case TokenKind::RightBrace:
-            consume();
             return;
         case TokenKind::If:
         case TokenKind::Let:
@@ -433,22 +460,25 @@ void Parser::synchronize_statement()
     }
 }
 
-std::optional<Token> Parser::current_token() const
+const Token &Parser::current_token() const
 {
-    if (has_reached_end()) {
-        return std::nullopt;
-    }
+    HE_ASSERT(!m_tokens.empty());
+    HE_ASSERT(m_current_token_index < m_tokens.size());
 
     return m_tokens[m_current_token_index];
 }
 
-std::optional<Token> Parser::peek_token() const
+const Token &Parser::peek_token() const
 {
-    if (m_current_token_index + 1 >= m_tokens.size()) {
-        return std::nullopt;
+    HE_ASSERT(!m_tokens.empty());
+    HE_ASSERT(m_current_token_index < m_tokens.size());
+
+    const usize next_index = m_current_token_index + 1;
+    if (next_index >= m_tokens.size()) {
+        return m_tokens.back();
     }
 
-    return m_tokens[m_current_token_index + 1];
+    return m_tokens[next_index];
 }
 
 bool Parser::match(const TokenKind kind) const
@@ -463,11 +493,13 @@ bool Parser::match(const TokenKind kind) const
 
 Token Parser::consume()
 {
-    if (m_current_token_index < m_tokens.size()) {
-        m_current_token_index += 1;
+    const Token token = current_token();
+
+    if (token.kind != TokenKind::Eof) {
+        ++m_current_token_index;
     }
 
-    return m_tokens[m_current_token_index - 1];
+    return token;
 }
 
 std::optional<Token> Parser::consume(const TokenKind kind)
@@ -480,11 +512,12 @@ std::optional<Token> Parser::consume(const TokenKind kind)
     return consume();
 }
 
-bool Parser::has_reached_end() const { return m_current_token_index >= m_tokens.size(); }
+bool Parser::has_reached_end() const { return current_token().kind == TokenKind::Eof; }
 
 void Parser::expected(const TokenKind kind) const
 {
-    const Token token = *current_token();
+    const Token &token = current_token();
+
     m_diagnostics.emit_error("unexpected token")
         .with_label(token.span, std::nullopt, LabelStyle::Primary)
         .with_note(
@@ -493,6 +526,8 @@ void Parser::expected(const TokenKind kind) const
 
 void Parser::expected(const std::initializer_list<TokenKind> token_kinds) const
 {
+    HE_ASSERT(token_kinds.size() > 0);
+
     std::string kinds;
 
     usize i = 0;
@@ -510,13 +545,14 @@ void Parser::expected(const std::initializer_list<TokenKind> token_kinds) const
         i += 1;
     }
 
-    const Token token = *current_token();
+    const Token &token = current_token();
+
     m_diagnostics.emit_error("unexpected token")
         .with_label(token.span, std::nullopt, LabelStyle::Primary)
         .with_note(fmt::format("expected {}, got '{}'", kinds, token_kind_to_string(token.kind)));
 }
 
-u8 Parser::get_operator_precedence(const TokenKind kind)
+std::optional<u8> Parser::get_operator_precedence(const TokenKind kind)
 {
     switch (kind) {
     case TokenKind::Plus:
@@ -534,7 +570,7 @@ u8 Parser::get_operator_precedence(const TokenKind kind)
     case TokenKind::GreaterEqual:
         return 40;
     default:
-        return 0;
+        return std::nullopt;
     }
 }
 
@@ -587,8 +623,12 @@ std::string_view Parser::token_kind_to_string(const TokenKind kind)
         return "integer literal";
     case TokenKind::Identifier:
         return "identifier";
+    case TokenKind::Eof:
+        return "end of file";
+    case TokenKind::Error:
+        return "invalid token";
     default:
-        HE_PANIC();
+        return "unknown token";
     }
 }
 

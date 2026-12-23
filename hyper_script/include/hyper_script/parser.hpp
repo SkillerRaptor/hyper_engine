@@ -9,6 +9,8 @@
 #include <optional>
 #include <span>
 
+#include <hyper_core/assertion.hpp>
+
 #include "hyper_script/ast.hpp"
 #include "hyper_script/diagnostics.hpp"
 #include "hyper_script/token.hpp"
@@ -21,6 +23,8 @@ public:
         : m_diagnostics(diagnostics)
         , m_tokens(tokens)
     {
+        HE_ASSERT(!m_tokens.empty());
+        HE_ASSERT(m_tokens.back().kind == TokenKind::Eof);
     }
 
     std::unique_ptr<AstNode> parse();
@@ -49,8 +53,8 @@ private:
     void synchronize_declaration();
     void synchronize_statement();
 
-    std::optional<Token> current_token() const;
-    std::optional<Token> peek_token() const;
+    const Token &current_token() const;
+    const Token &peek_token() const;
 
     bool match(TokenKind) const;
 
@@ -62,7 +66,7 @@ private:
     void expected(TokenKind) const;
     void expected(std::initializer_list<TokenKind>) const;
 
-    static u8 get_operator_precedence(TokenKind);
+    static std::optional<u8> get_operator_precedence(TokenKind);
     static std::string_view token_kind_to_string(TokenKind);
 
 private:
