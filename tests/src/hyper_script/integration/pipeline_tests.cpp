@@ -17,7 +17,6 @@
 #include <hyper_core/filesystem.hpp>
 #include <hyper_script/debug.hpp>
 #include <hyper_script/diagnostics.hpp>
-#include <hyper_script/ir_builder.hpp>
 #include <hyper_script/lexer.hpp>
 #include <hyper_script/parser.hpp>
 #include <hyper_script/source_manager.hpp>
@@ -218,124 +217,6 @@ static void
 
 static void dump_ast(std::ostream &stream, const script::AstNode &node) { dump_node(stream, node, "", true); }
 
-static void dump_ir(std::ostream &stream, const script::IrFunction &function)
-{
-    stream << fmt::format("define @{}() {{\n", function.name);
-
-    for (usize i = 0; i < function.blocks.size(); ++i) {
-        const std::unique_ptr<script::IrBlock> &block = function.blocks[i];
-
-        if (block->id > 0) {
-            stream << "\n";
-        }
-        stream << fmt::format("block_{}:\n", block->id);
-
-        for (const script::IrValue *instruction : block->instructions) {
-            switch (instruction->kind) {
-            case script::IrValueKind::Unknown:
-            case script::IrValueKind::Undef:
-                break;
-            case script::IrValueKind::Constant: {
-                const script::IrConstant *constant = static_cast<const script::IrConstant *>(instruction);
-                stream << fmt::format("  %{} = iconst {}\n", instruction->id, constant->value);
-                break;
-            }
-            case script::IrValueKind::Addition: {
-                const script::IrAdd *add = static_cast<const script::IrAdd *>(instruction);
-                stream << fmt::format("  %{} = iadd %{} %{}\n", instruction->id, add->left->id, add->right->id);
-                break;
-            }
-            case script::IrValueKind::Subtraction: {
-                const script::IrSub *sub = static_cast<const script::IrSub *>(instruction);
-                stream << fmt::format("  %{} = isub %{} %{}\n", instruction->id, sub->left->id, sub->right->id);
-                break;
-            }
-            case script::IrValueKind::Multiplication: {
-                const script::IrMul *mul = static_cast<const script::IrMul *>(instruction);
-                stream << fmt::format("  %{} = imul %{} %{}\n", instruction->id, mul->left->id, mul->right->id);
-                break;
-            }
-            case script::IrValueKind::Division: {
-                const script::IrDiv *div = static_cast<const script::IrDiv *>(instruction);
-                stream << fmt::format("  %{} = idiv %{} %{}\n", instruction->id, div->left->id, div->right->id);
-                break;
-            }
-            case script::IrValueKind::Compare: {
-                const script::IrCmp *cmp = static_cast<const script::IrCmp *>(instruction);
-                std::string_view operation_string;
-                switch (cmp->operation) {
-                case script::CompareOperation::Equal:
-                    operation_string = "eq";
-                    break;
-                case script::CompareOperation::NotEqual:
-                    operation_string = "ne";
-                    break;
-                case script::CompareOperation::LessThan:
-                    operation_string = "lt";
-                    break;
-                case script::CompareOperation::LessThanOrEqual:
-                    operation_string = "le";
-                    break;
-                case script::CompareOperation::GreaterThan:
-                    operation_string = "gt";
-                    break;
-                case script::CompareOperation::GreaterThanOrEqual:
-                    operation_string = "ge";
-                    break;
-                }
-                stream << fmt::format(
-                    "  %{} = icmp {} %{} %{}\n",
-                    instruction->id,
-                    operation_string,
-                    cmp->left->id,
-                    cmp->right->id);
-                break;
-            }
-            case script::IrValueKind::Branch: {
-                const script::IrBranch *branch = static_cast<const script::IrBranch *>(instruction);
-                if (branch->condition != nullptr) {
-                    stream << fmt::format(
-                        "  br %{}, %block_{}, %block_{}\n",
-                        branch->condition->id,
-                        branch->true_target->id,
-                        branch->false_target->id);
-                } else {
-                    stream << fmt::format("  br %block_{}\n", branch->true_target->id);
-                }
-                break;
-            }
-            case script::IrValueKind::Call: {
-                const script::IrCall *call = static_cast<const script::IrCall *>(instruction);
-                std::string arguments;
-                for (usize j = 0; j < call->arguments.size(); ++j) {
-                    arguments += fmt::format("%{}", call->arguments[j]->id);
-                    if (j + 1 < call->arguments.size()) {
-                        arguments += ", ";
-                    }
-                }
-                stream << fmt::format("  %{} = call @{}({})\n", instruction->id, call->callee, arguments);
-                break;
-            }
-            case script::IrValueKind::Phi: {
-                const script::IrPhi *phi = static_cast<const script::IrPhi *>(instruction);
-                std::string operands;
-                for (usize j = 0; j < phi->operands.size(); ++j) {
-                    operands
-                        += fmt::format("[ %{}, %block_{} ]", phi->operands[j]->id, phi->parent->predecessors[j]->id);
-                    if (j + 1 < phi->operands.size()) {
-                        operands += ", ";
-                    }
-                }
-                stream << fmt::format("  %{} = φ {}\n", instruction->id, operands);
-                break;
-            }
-            }
-        }
-    }
-
-    stream << "}\n";
-}
-
 static void assert_golden_match(
     const std::filesystem::path &golden_path, const std::string &actual_content, const std::string_view stage_name)
 {
@@ -427,28 +308,6 @@ static void run_pipeline_test(const std::filesystem::path &test_dir)
 
         const std::filesystem::path ast_file = test_directory / (test_name + ".ast");
         assert_golden_match(ast_file, ast_stream.str(), "Parser");
-    }
-
-    SECTION("Test IR")
-    {
-        const script::TranslationUnitDeclaration &translation_unit_declaration
-            = static_cast<const script::TranslationUnitDeclaration &>(*ast);
-
-        std::ostringstream ir_stream;
-        for (const std::unique_ptr<script::Declaration> &declaration : translation_unit_declaration.declarations) {
-            HE_ASSERT(declaration->kind == script::AstNodeKind::FunctionDeclaration);
-
-            const script::FunctionDeclaration &function_declaration
-                = static_cast<const script::FunctionDeclaration &>(*declaration);
-
-            script::IrBuilder builder(function_declaration);
-            const std::unique_ptr<script::IrFunction> function = builder.build();
-
-            dump_ir(ir_stream, *function);
-        }
-
-        const std::filesystem::path ir_file = test_directory / (test_name + ".ir");
-        assert_golden_match(ir_file, ir_stream.str(), "IR");
     }
 }
 

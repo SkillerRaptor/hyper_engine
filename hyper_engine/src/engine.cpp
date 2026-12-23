@@ -12,7 +12,6 @@
 #include <hyper_core/logger.hpp>
 #include <hyper_script/debug.hpp>
 #include <hyper_script/diagnostics.hpp>
-#include <hyper_script/ir_builder.hpp>
 #include <hyper_script/lexer.hpp>
 #include <hyper_script/parser.hpp>
 #include <hyper_script/source_manager.hpp>
@@ -126,21 +125,6 @@ void Engine::compile(const std::span<const File> files)
         }
 
         script::dump_ast(*ast);
-
-        const script::TranslationUnitDeclaration &translation_unit_declaration
-            = static_cast<const script::TranslationUnitDeclaration &>(*ast);
-
-        for (const std::unique_ptr<script::Declaration> &declaration : translation_unit_declaration.declarations) {
-            HE_ASSERT(declaration->kind == script::AstNodeKind::FunctionDeclaration);
-
-            const script::FunctionDeclaration &function_declaration
-                = static_cast<const script::FunctionDeclaration &>(*declaration);
-
-            script::IrBuilder builder(function_declaration);
-            const std::unique_ptr<script::IrFunction> function = builder.build();
-
-            script::dump_ir(*function);
-        }
     }
 
     script::DiagnosticRenderer renderer(source_manager);
