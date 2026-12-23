@@ -12,7 +12,7 @@ include(${CMAKE_SOURCE_DIR}/cmake/CPM.cmake)
 CPMAddPackage(
         NAME Catch2
         GITHUB_REPOSITORY catchorg/Catch2
-        GIT_TAG v3.12.0
+        GIT_TAG v3.16.1
         OPTIONS
         "CATCH_INSTALL_DOCS OFF"
         "CATCH_INSTALL_EXTRAS ON"
@@ -23,7 +23,7 @@ CPMAddPackage(
 # DirectXShaderCompiler
 #-------------------------------------------------------------------------------------------
 he_download_and_extract(
-        https://github.com/microsoft/DirectXShaderCompiler/releases/download/v1.9.2602/dxc_2026_02_20.zip
+        https://github.com/microsoft/DirectXShaderCompiler/releases/download/v1.10.2611/dxc_2026_11_26.zip
         ${CMAKE_SOURCE_DIR}/third_party
         DirectXShaderCompiler)
 
@@ -46,22 +46,21 @@ he_deploy_files(${CMAKE_CURRENT_LIST_DIR}/DirectXShaderCompiler/bin/x64/ hyper_e
 CPMAddPackage(
         NAME fastgltf
         GITHUB_REPOSITORY spnda/fastgltf
-        GIT_TAG v0.9.0
+        GIT_TAG v1.0.3
         OPTIONS
-        "FASTGLTF_USE_CUSTOM_SMALLVECTOR OFF"
+        "FASTGLTF_USE_64BIT_FLOAT OFF"
+        "FASTGLTF_ENABLE_CPP_MODULES OFF"
+        "FASTGLTF_USE_STD_MODULE OFF"
+        "FASTGLTF_DOWNLOAD_SIMDJSON ON"
+        "FASTGLTF_DOWNLOAD_SIMDUTF ON"
+        "FASTGLTF_WINDOWS_MEMORY_MAP ON"
+        "FASTGLTF_DOWNLOAD_INSTALL OFF"
         "FASTGLTF_ENABLE_TESTS OFF"
         "FASTGLTF_ENABLE_EXAMPLES OFF"
         "FASTGLTF_ENABLE_DOCS OFF"
+        "FASTGLTF_ENABLE_FUZZING OFF"
         "FASTGLTF_ENABLE_GLTF_RS OFF"
-        "FASTGLTF_ENABLE_ASSIMP OFF"
-        "FASTGLTF_ENABLE_DEPRECATED_EXT OFF"
-        "FASTGLTF_DISABLE_CUSTOM_MEMORY_POOL OFF"
-        "FASTGLTF_USE_64BIT_FLOAT OFF"
-        "FASTGLTF_COMPILE_AS_CPP20 ON"
-        "FASTGLTF_ENABLE_CPP_MODULES OFF"
-        "FASTGLTF_USE_STD_MODULE OFF"
-        "FASTGLTF_ENABLE_KHR_IMPLICIT_SHAPES OFF"
-        "FASTGLTF_ENABLE_KHR_PHYSICS_RIGID_BODIES OFF")
+        "FASTGLTF_ENABLE_ASSIMP OFF")
 
 #-------------------------------------------------------------------------------------------
 # fmt
@@ -69,10 +68,8 @@ CPMAddPackage(
 CPMAddPackage(
         NAME fmt
         GITHUB_REPOSITORY fmtlib/fmt
-        GIT_TAG 5ac44cd1282f12947d25f439b59c5e55944cdb04
+        GIT_TAG 12.2.1
         OPTIONS
-        "FMT_PEDANTIC OFF"
-        "FMT_WERROR OFF"
         "FMT_DOC OFF"
         "FMT_INSTALL OFF"
         "FMT_TEST OFF"
@@ -81,7 +78,9 @@ CPMAddPackage(
         "FMT_OS ON"
         "FMT_MODULE OFF"
         "FMT_SYSTEM_HEADERS OFF"
-        "FMT_UNICODE ON")
+        "FMT_UNICODE ON"
+        "FMT_PEDANTIC OFF"
+        "FMT_WERROR OFF")
 
 #-------------------------------------------------------------------------------------------
 # glm
@@ -115,7 +114,7 @@ CPMAddPackage(
 CPMAddPackage(
         NAME meshoptimizer
         GITHUB_REPOSITORY zeux/meshoptimizer
-        GIT_TAG v1.0
+        GIT_TAG v1.3
         OPTIONS
         "MESHOPT_BUILD_DEMO OFF"
         "MESHOPT_BUILD_GLTFPACK OFF"
@@ -130,16 +129,21 @@ CPMAddPackage(
 CPMAddPackage(
         NAME SDL
         GITHUB_REPOSITORY libsdl-org/SDL
-        GIT_TAG release-3.4.0
+        GIT_TAG release-3.4.22
         OPTIONS
         "SDL_SHARED OFF"
         "SDL_STATIC ON"
         "SDL_TEST_LIBRARY OFF"
         "SDL_TESTS OFF"
-        "SDL_DISABLE_INSTALL ON"
-        "SDL_DISABLE_INSTALL_DOCS ON"
+        "SDL_TESTS_LINK_SHARED OFF"
         "SDL_INSTALL_TESTS OFF"
+        "SDL_EXAMPLES OFF"
+        "SDL_EXAMPLES_LINK_SHARED OFF"
+        "SDL_INSTALL OFF"
+        "SDL_INSTALL_CPACK OFF"
+        "SDL_INSTALL_DOCS OFF"
         "SDL_AUDIO OFF"
+        "SDL_VIDEO ON"
         "SDL_GPU OFF"
         "SDL_RENDER OFF"
         "SDL_CAMERA OFF"
@@ -160,7 +164,7 @@ CPMAddPackage(
 CPMAddPackage(
         NAME stb
         GITHUB_REPOSITORY nothings/stb
-        GIT_TAG f1c79c02822848a9bed4315b12c8c8f3761e1296
+        GIT_TAG 21866938dc8288aec83f31bb02e655a0d3847cd7
         DOWNLOAD_ONLY YES)
 
 if (stb_ADDED)
@@ -173,10 +177,11 @@ endif ()
 CPMAddPackage(
         NAME volk
         GITHUB_REPOSITORY zeux/volk
-        GIT_TAG 1.4.304
+        GIT_TAG 1.4.350
         OPTIONS
         "VOLK_PULL_IN_VULKAN ON"
         "VOLK_INSTALL OFF"
+        "VOLK_NAMESPACE ON"
         "VOLK_HEADERS_ONLY OFF")
 
 #-------------------------------------------------------------------------------------------
@@ -185,7 +190,7 @@ CPMAddPackage(
 CPMAddPackage(
         NAME VulkanMemoryAllocator
         GITHUB_REPOSITORY GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator
-        GIT_TAG v3.3.0
+        GIT_TAG v3.5.0
         OPTIONS
         "VMA_ENABLE_INSTALL OFF"
         "VMA_BUILD_DOCUMENTATION OFF"
