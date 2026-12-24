@@ -6,6 +6,8 @@
 
 #include "hyper_script/source_manager.hpp"
 
+#include <algorithm>
+
 #include "hyper_core/assertion.hpp"
 #include "hyper_core/logger.hpp"
 
@@ -15,12 +17,12 @@ SourceId SourceManager::add_file(std::string path, const std::string &source)
 {
     HE_ASSERT(m_files.size() <= std::numeric_limits<SourceId>::max());
 
-    std::string noramalized_source;
-    noramalized_source.reserve(source.size());
+    std::string normalized_source;
+    normalized_source.reserve(source.size());
 
     for (usize i = 0; i < source.size(); ++i) {
         if (source[i] == '\r') {
-            noramalized_source.push_back('\n');
+            normalized_source.push_back('\n');
 
             if (i + 1 < source.size() && source[i + 1] == '\n') {
                 ++i;
@@ -29,16 +31,16 @@ SourceId SourceManager::add_file(std::string path, const std::string &source)
             continue;
         }
 
-        noramalized_source.push_back(source[i]);
+        normalized_source.push_back(source[i]);
     }
 
     const SourceId id = static_cast<u32>(m_files.size());
-    std::vector<usize> line_starts = compute_line_starts(noramalized_source);
+    std::vector<usize> line_starts = compute_line_starts(normalized_source);
 
     m_files.push_back(
         {
             .path = std::move(path),
-            .source = std::move(noramalized_source),
+            .source = std::move(normalized_source),
             .line_starts = std::move(line_starts),
         });
     return id;
