@@ -130,14 +130,14 @@ const Expression &TestContext::require_initializer(const usize statement_index) 
     return *variable.initializer;
 }
 
-void TestContext::require_integer(const Expression &expression, const u32 expected) const
+void TestContext::require_integer_literal(const Expression &expression, const u32 expected) const
 {
     const LiteralExpression &literal_expression = require_node<LiteralExpression>(expression);
     const IntegerLiteral &literal = require_node<IntegerLiteral>(literal_expression.literal.get());
     CHECK(literal.value == expected);
 }
 
-void TestContext::require_variable(const Expression &expression, const std::string_view expected) const
+void TestContext::require_variable_expression(const Expression &expression, const std::string_view expected) const
 {
     const VariableExpression &variable = require_node<VariableExpression>(expression);
     CHECK(variable.identifier == expected);

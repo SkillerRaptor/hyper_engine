@@ -86,13 +86,11 @@ public:
     }
 
     const TranslationUnitDeclaration &require_unit() const;
-
     const FunctionDeclaration &require_function(usize index = 0) const;
-
     const CompoundStatement &require_body(usize function_index = 0) const;
 
     template <typename T>
-    const T &require_statement(usize index = 0) const
+    const T &require_statement(const usize index = 0) const
     {
         const CompoundStatement &body = require_body();
 
@@ -102,13 +100,10 @@ public:
     }
 
     const Expression &require_expression() const;
-
     const Expression &require_initializer(usize statement_index = 0) const;
 
-    // AST assertions
-    void require_integer(const Expression &expression, u32 expected) const;
-
-    void require_variable(const Expression &expression, std::string_view expected) const;
+    void require_integer_literal(const Expression &, u32 expected) const;
+    void require_variable_expression(const Expression &, std::string_view expected) const;
 
     void require_errors() const;
     void require_no_errors() const;
