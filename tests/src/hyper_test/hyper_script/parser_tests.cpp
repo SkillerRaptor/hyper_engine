@@ -90,7 +90,7 @@ TEST_CASE("Parser: Binary expression", "[hyper_script][parser]")
     }
 }
 
-TEST_CASE("Parser: Binary expression operator precedence", "[hyper_script][parser]")
+TEST_CASE("Parser: Binary expression - operator precedence", "[hyper_script][parser]")
 {
     TestContext context(R"(
         def main() {
@@ -108,7 +108,7 @@ TEST_CASE("Parser: Binary expression operator precedence", "[hyper_script][parse
     context.require_integer_literal(*multiply.right, 3);
 }
 
-TEST_CASE("Parser: Binary expression Left associativity", "[hyper_script][parser]")
+TEST_CASE("Parser: Binary expression - left associativity", "[hyper_script][parser]")
 {
     TestContext context(R"(
         def main() {
@@ -175,7 +175,7 @@ TEST_CASE("Parser: If statement", "[hyper_script][parser]")
     CHECK(statement.else_body == nullptr);
 }
 
-TEST_CASE("Parser: If else statement", "[hyper_script][parser]")
+TEST_CASE("Parser: If-else statement", "[hyper_script][parser]")
 {
     TestContext context(R"(
         def main() {
