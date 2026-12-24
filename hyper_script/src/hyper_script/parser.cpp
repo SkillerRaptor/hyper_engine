@@ -201,14 +201,20 @@ std::unique_ptr<Expression> Parser::parse_call_expression()
     std::vector<std::unique_ptr<Expression>> arguments;
 
     if (!match(TokenKind::RightParenthesis)) {
-        // TODO: Continue parsing arguments
+        while (true) {
+            std::unique_ptr<Expression> argument = parse_binary_expression(0);
+            if (!argument) {
+                return nullptr;
+            }
 
-        std::unique_ptr<Expression> argument = parse_binary_expression(0);
-        if (!argument) {
-            return nullptr;
+            arguments.push_back(std::move(argument));
+
+            if (!match(TokenKind::Comma)) {
+                break;
+            }
+
+            consume(TokenKind::Comma);
         }
-
-        arguments.push_back(std::move(argument));
     }
 
     if (!consume(TokenKind::RightParenthesis)) {

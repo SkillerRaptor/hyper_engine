@@ -20,6 +20,7 @@ enum class TokenKind : u8 {
     LeftParenthesis,
     RightParenthesis,
 
+    Comma,
     Semicolon,
 
     Plus,

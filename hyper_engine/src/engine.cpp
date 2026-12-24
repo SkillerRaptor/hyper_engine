@@ -107,6 +107,10 @@ def foo() {
             .path = "./test.hyper",
             .source = "def foo() { } }",
         },
+        File {
+            .path = "./test.hyper",
+            .source = "def foo() { bar(1); baz(bar(1), 2); }",
+        },
     };
     compile({ files });
 

@@ -71,6 +71,8 @@ Token Lexer::next_token()
         return make_token(TokenKind::LeftParenthesis);
     case ')':
         return make_token(TokenKind::RightParenthesis);
+    case ',':
+        return make_token(TokenKind::Comma);
     case ';':
         return make_token(TokenKind::Semicolon);
     case '+':

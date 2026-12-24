@@ -33,6 +33,8 @@ std::string_view token_kind_to_string(const TokenKind kind)
         return "LeftParenthesis";
     case TokenKind::RightParenthesis:
         return "RightParenthesis";
+    case TokenKind::Comma:
+        return "Comma";
     case TokenKind::Semicolon:
         return "Semicolon";
     case TokenKind::Plus:
