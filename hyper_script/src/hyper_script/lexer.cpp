@@ -71,6 +71,8 @@ Token Lexer::next_token()
         return make_token(TokenKind::LeftParenthesis);
     case ')':
         return make_token(TokenKind::RightParenthesis);
+    case ':':
+        return make_token(TokenKind::Colon);
     case ',':
         return make_token(TokenKind::Comma);
     case ';':
@@ -174,6 +176,54 @@ TokenKind Lexer::get_keyword_kind(const std::string_view identifier)
 
     if (identifier == "while") {
         return TokenKind::While;
+    }
+
+    if (identifier == "bool") {
+        return TokenKind::Bool;
+    }
+
+    if (identifier == "i8") {
+        return TokenKind::I8;
+    }
+
+    if (identifier == "i16") {
+        return TokenKind::I16;
+    }
+
+    if (identifier == "i32") {
+        return TokenKind::I32;
+    }
+
+    if (identifier == "i64") {
+        return TokenKind::I64;
+    }
+
+    if (identifier == "u8") {
+        return TokenKind::U8;
+    }
+
+    if (identifier == "u16") {
+        return TokenKind::U16;
+    }
+
+    if (identifier == "u32") {
+        return TokenKind::U32;
+    }
+
+    if (identifier == "u64") {
+        return TokenKind::U64;
+    }
+
+    if (identifier == "f32") {
+        return TokenKind::F32;
+    }
+
+    if (identifier == "f64") {
+        return TokenKind::F64;
+    }
+
+    if (identifier == "void") {
+        return TokenKind::Void;
     }
 
     return TokenKind::Identifier;

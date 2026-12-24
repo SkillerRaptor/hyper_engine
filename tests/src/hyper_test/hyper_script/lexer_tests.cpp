@@ -12,7 +12,7 @@ namespace he::script::test {
 
 TEST_CASE("Lexer: Punctuation", "[hyper_script][lexer]")
 {
-    TestContext context("{ } ( ) , ;");
+    TestContext context("{ } ( ) : , ;");
     context.lex();
     context.require_no_errors();
     context.require_tokens(
@@ -21,6 +21,7 @@ TEST_CASE("Lexer: Punctuation", "[hyper_script][lexer]")
             { .kind = TokenKind::RightBrace, .lexeme = "}" },
             { .kind = TokenKind::LeftParenthesis, .lexeme = "(" },
             { .kind = TokenKind::RightParenthesis, .lexeme = ")" },
+            { .kind = TokenKind::Colon, .lexeme = ":" },
             { .kind = TokenKind::Comma, .lexeme = "," },
             { .kind = TokenKind::Semicolon, .lexeme = ";" },
             { .kind = TokenKind::Eof, .lexeme = "" },
@@ -60,6 +61,29 @@ TEST_CASE("Lexer: Keywords", "[hyper_script][lexer]")
             { .kind = TokenKind::If, .lexeme = "if" },
             { .kind = TokenKind::Let, .lexeme = "let" },
             { .kind = TokenKind::While, .lexeme = "while" },
+            { .kind = TokenKind::Eof, .lexeme = "" },
+        });
+}
+
+TEST_CASE("Lexer: Built-in types", "[hyper_script][lexer]")
+{
+    TestContext context("bool i8 i16 i32 i64 u8 u16 u32 u64 f32 f64 void");
+    context.lex();
+    context.require_no_errors();
+    context.require_tokens(
+        {
+            { .kind = TokenKind::Bool, .lexeme = "bool" },
+            { .kind = TokenKind::I8, .lexeme = "i8" },
+            { .kind = TokenKind::I16, .lexeme = "i16" },
+            { .kind = TokenKind::I32, .lexeme = "i32" },
+            { .kind = TokenKind::I64, .lexeme = "i64" },
+            { .kind = TokenKind::U8, .lexeme = "u8" },
+            { .kind = TokenKind::U16, .lexeme = "u16" },
+            { .kind = TokenKind::U32, .lexeme = "u32" },
+            { .kind = TokenKind::U64, .lexeme = "u64" },
+            { .kind = TokenKind::F32, .lexeme = "f32" },
+            { .kind = TokenKind::F64, .lexeme = "f64" },
+            { .kind = TokenKind::Void, .lexeme = "void" },
             { .kind = TokenKind::Eof, .lexeme = "" },
         });
 }

@@ -20,6 +20,7 @@ enum class TokenKind : u8 {
     LeftParenthesis,
     RightParenthesis,
 
+    Colon,
     Comma,
     Semicolon,
 
@@ -41,6 +42,19 @@ enum class TokenKind : u8 {
     If,
     Let,
     While,
+
+    Bool,
+    I8,
+    I16,
+    I32,
+    I64,
+    U8,
+    U16,
+    U32,
+    U64,
+    F32,
+    F64,
+    Void,
 
     IntegerLiteral,
     Identifier,
