@@ -1,7 +1,0 @@
-Def "def" 1:1
-Identifier "main" 1:5
-LeftParenthesis "(" 1:9
-RightParenthesis ")" 1:10
-LeftBrace "{" 1:12
-RightBrace "}" 2:1
-Eof "" 2:2
