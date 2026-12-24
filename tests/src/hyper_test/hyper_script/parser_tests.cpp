@@ -210,4 +210,171 @@ TEST_CASE("Parser: While statement", "[hyper_script][parser]")
     context.require_child_kinds(body.statements, { AstNodeKind::AssignStatement });
 }
 
+TEST_CASE("Parser: Integer literal too large", "[hyper_script][lexer]")
+{
+    TestContext context(R"(
+        def foo() {
+            let x = 999999999999999999999999999;
+        }
+    )");
+    context.lex();
+    context.require_no_errors();
+    context.parse();
+    context.require_errors();
+
+    context.require_single_error("integer literal is too large", "999999999999999999999999999");
+}
+
+TEST_CASE("Parser: Missing function identifier", "[hyper_script][parser]")
+{
+    TestContext context("def");
+    context.lex();
+    context.require_no_errors();
+    context.parse();
+    context.require_errors();
+
+    context.require_single_error("unexpected token", "");
+}
+
+TEST_CASE("Parser: Missing closing parenthesis", "[hyper_script][parser]")
+{
+    TestContext context("def foo(");
+    context.lex();
+    context.require_no_errors();
+    context.parse();
+    context.require_errors();
+
+    context.require_single_error("unexpected token", "");
+}
+
+TEST_CASE("Parser: Missing closing brace", "[hyper_script][parser]")
+{
+    TestContext context("def foo() {");
+    context.lex();
+    context.require_no_errors();
+    context.parse();
+    context.require_errors();
+
+    context.require_single_error("unexpected token", "");
+}
+
+TEST_CASE("Parser: Missing variable initializer", "[hyper_script][parser]")
+{
+    TestContext context(R"(
+        def foo() {
+            let x = ;
+        }
+    )");
+    context.lex();
+    context.require_no_errors();
+    context.parse();
+    context.require_errors();
+
+    context.require_single_error("unexpected token", ";");
+}
+
+TEST_CASE("Parser: Missing right operand", "[hyper_script][parser]")
+{
+    TestContext context(R"(
+        def foo() {
+            let x = 1 + ;
+        }
+    )");
+    context.lex();
+    context.require_no_errors();
+    context.parse();
+    context.require_errors();
+
+    context.require_single_error("unexpected token", ";");
+}
+
+TEST_CASE("Parser: Missing call closing parenthesis", "[hyper_script][parser]")
+{
+    TestContext context(R"(
+        def foo() {
+            foo(1;
+        }
+    )");
+    context.lex();
+    context.require_no_errors();
+    context.parse();
+    context.require_errors();
+
+    context.require_single_error("unexpected token", ";");
+}
+
+TEST_CASE("Parser: Missing condition closing parenthesis", "[hyper_script][parser]")
+{
+    TestContext context(R"(
+        def foo() {
+            if (1 {
+            }
+        }
+    )");
+
+    context.lex();
+    context.require_no_errors();
+    context.parse();
+    context.require_errors();
+
+    context.require_diagnostics(
+        {
+            { Severity::Error, "unexpected token", "{" },
+            { Severity::Error, "unexpected token", "}" },
+        });
+}
+
+TEST_CASE("Parser: Missing function closing brace after while", "[hyper_script][parser]")
+{
+    TestContext context(R"(
+        def foo() {
+            while (1) {
+            }
+    )");
+
+    context.lex();
+    context.require_no_errors();
+    context.parse();
+    context.require_errors();
+
+    context.require_single_error("unexpected token", "");
+}
+
+TEST_CASE("Parser: Unexpected closing brace", "[hyper_script][parser]")
+{
+    TestContext context(R"(
+        def foo() {
+            }
+        }
+    )");
+
+    context.lex();
+    context.require_no_errors();
+    context.parse();
+    context.require_errors();
+
+    context.require_single_error("unexpected token", "}");
+}
+
+TEST_CASE("Parser: Multiple errors", "[hyper_script][parser]")
+{
+    TestContext context(R"(
+        def foo() {
+            let x = ;
+            let y = ;
+        }
+    )");
+
+    context.lex();
+    context.require_no_errors();
+    context.parse();
+    context.require_errors();
+
+    context.require_diagnostics(
+        {
+            { .severity = Severity::Error, .message = "unexpected token", .source_text = ";" },
+            { .severity = Severity::Error, .message = "unexpected token", .source_text = ";" },
+        });
+}
+
 } // namespace he::script::test

@@ -53,65 +53,7 @@ def foo() {
         .source = std::string(source),
     };
 
-    const std::vector<File> files = {
-        file,
-        File {
-            .path = "./test.hyper",
-            .source = "",
-        },
-        File {
-            .path = "./test.hyper",
-            .source = "def",
-        },
-        File {
-            .path = "./test.hyper",
-            .source = "def foo(",
-        },
-        File {
-            .path = "./test.hyper",
-            .source = "def foo() {",
-        },
-        File {
-            .path = "./test.hyper",
-            .source = "def foo() { let x = ; }",
-        },
-        File {
-            .path = "./test.hyper",
-            .source = "def foo() { let x = 999999999999999999999999999; }",
-        },
-        File {
-            .path = "./test.hyper",
-            .source = "def foo() { let x = 1 + ; }",
-        },
-        File {
-            .path = "./test.hyper",
-            .source = "def foo() { foo(1; }",
-        },
-        File {
-            .path = "./test.hyper",
-            .source = "def foo() { if (1 { } }",
-        },
-        File {
-            .path = "./test.hyper",
-            .source = "def foo() { while (1) { }",
-        },
-        File {
-            .path = "./test.hyper",
-            .source = "def foo() { @; }",
-        },
-        File {
-            .path = "./test.hyper",
-            .source = "def foo() { let x = ; let y = 2; }",
-        },
-        File {
-            .path = "./test.hyper",
-            .source = "def foo() { } }",
-        },
-        File {
-            .path = "./test.hyper",
-            .source = "def foo() { bar(1); baz(bar(1), 2); }",
-        },
-    };
+    const std::vector<File> files = { file };
     compile({ files });
 
     const std::chrono::time_point<std::chrono::steady_clock> end_time = std::chrono::steady_clock::now();
