@@ -49,6 +49,14 @@ const AstNode &TestContext::parse()
     return *m_ast;
 }
 
+void TestContext::require_parse_success()
+{
+    lex();
+    require_no_errors();
+    parse();
+    require_no_errors();
+}
+
 void TestContext::require_token_kinds(const std::initializer_list<TokenKind> expected) const
 {
     REQUIRE(m_lexed);
@@ -90,6 +98,49 @@ void TestContext::require_tokens(const std::initializer_list<ExpectedToken> expe
 
         ++index;
     }
+}
+
+const TranslationUnitDeclaration &TestContext::require_unit() const
+{
+    return require_root<TranslationUnitDeclaration>();
+}
+
+const FunctionDeclaration &TestContext::require_function(const usize index) const
+{
+    const std::span<const std::unique_ptr<Declaration>> &declarations = require_unit().declarations;
+    REQUIRE(index < declarations.size());
+    return require_node<FunctionDeclaration>(declarations[index].get());
+}
+
+const CompoundStatement &TestContext::require_body(const usize function_index) const
+{
+    return require_node<CompoundStatement>(require_function(function_index).body.get());
+}
+
+const Expression &TestContext::require_expression() const
+{
+    const ExpressionStatement &statement = require_statement<ExpressionStatement>();
+    return *statement.expression;
+}
+
+const Expression &TestContext::require_initializer(const usize statement_index) const
+{
+    const DeclarationStatement &statement = require_statement<DeclarationStatement>(statement_index);
+    const VariableDeclaration &variable = require_node<VariableDeclaration>(statement.declaration.get());
+    return *variable.initializer;
+}
+
+void TestContext::require_integer(const Expression &expression, const u32 expected) const
+{
+    const LiteralExpression &literal_expression = require_node<LiteralExpression>(expression);
+    const IntegerLiteral &literal = require_node<IntegerLiteral>(literal_expression.literal.get());
+    CHECK(literal.value == expected);
+}
+
+void TestContext::require_variable(const Expression &expression, const std::string_view expected) const
+{
+    const VariableExpression &variable = require_node<VariableExpression>(expression);
+    CHECK(variable.identifier == expected);
 }
 
 void TestContext::require_errors() const { REQUIRE(m_diagnostic_engine.has_errors()); }

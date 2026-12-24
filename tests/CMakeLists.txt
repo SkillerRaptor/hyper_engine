@@ -10,7 +10,8 @@ include(${Catch2_SOURCE_DIR}/extras/Catch.cmake)
 
 set(SOURCES
         src/hyper_test/hyper_script/helpers.cpp
-        src/hyper_test/hyper_script/lexer_tests.cpp)
+        src/hyper_test/hyper_script/lexer_tests.cpp
+        src/hyper_test/hyper_script/parser_tests.cpp)
 
 set(HEADERS
         include/hyper_test/hyper_script/helpers.hpp)

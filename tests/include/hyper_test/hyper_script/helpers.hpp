@@ -16,6 +16,8 @@
 #include <hyper_script/source_manager.hpp>
 #include <hyper_script/token.hpp>
 
+#include "catch2/catch_test_macros.hpp"
+
 namespace he::script::test {
 
 struct ExpectedToken {
@@ -38,8 +40,75 @@ public:
     std::span<Token> lex();
     const AstNode &parse();
 
+    void require_parse_success();
+
     void require_token_kinds(std::initializer_list<TokenKind> expected) const;
     void require_tokens(std::initializer_list<ExpectedToken> expected) const;
+
+    template <typename T>
+    const T &require_node(const AstNode *node) const
+    {
+        REQUIRE(node != nullptr);
+
+        const T *typed_node = dynamic_cast<const T *>(node);
+        REQUIRE(typed_node != nullptr);
+
+        return *typed_node;
+    }
+
+    template <typename T>
+    const T &require_node(const AstNode &node) const
+    {
+        return require_node<T>(&node);
+    }
+
+    template <typename T>
+    const T &require_root() const
+    {
+        REQUIRE(m_parsed);
+        REQUIRE(m_ast != nullptr);
+        return require_node<T>(*m_ast);
+    }
+
+    template <typename NodeType>
+    void require_child_kinds(
+        const std::vector<std::unique_ptr<NodeType>> &nodes, const std::initializer_list<AstNodeKind> expected) const
+    {
+        REQUIRE(nodes.size() == expected.size());
+
+        usize index = 0;
+        for (const AstNodeKind kind : expected) {
+            CAPTURE(index);
+            REQUIRE(nodes[index] != nullptr);
+            CHECK(nodes[index]->kind == kind);
+            ++index;
+        }
+    }
+
+    const TranslationUnitDeclaration &require_unit() const;
+
+    const FunctionDeclaration &require_function(usize index = 0) const;
+
+    const CompoundStatement &require_body(usize function_index = 0) const;
+
+    template <typename T>
+    const T &require_statement(usize index = 0) const
+    {
+        const CompoundStatement &body = require_body();
+
+        REQUIRE(index < body.statements.size());
+
+        return require_node<T>(body.statements[index].get());
+    }
+
+    const Expression &require_expression() const;
+
+    const Expression &require_initializer(usize statement_index = 0) const;
+
+    // AST assertions
+    void require_integer(const Expression &expression, u32 expected) const;
+
+    void require_variable(const Expression &expression, std::string_view expected) const;
 
     void require_errors() const;
     void require_no_errors() const;
