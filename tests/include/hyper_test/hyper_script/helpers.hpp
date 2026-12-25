@@ -93,9 +93,7 @@ public:
     const T &require_statement(const usize index = 0) const
     {
         const CompoundStatement &body = require_body();
-
         REQUIRE(index < body.statements.size());
-
         return require_node<T>(body.statements[index].get());
     }
 
@@ -103,6 +101,7 @@ public:
     const Expression &require_initializer(usize statement_index = 0) const;
 
     void require_integer_literal(const Expression &, u32 expected) const;
+    void require_type_expression(const Expression &, std::string_view expected) const;
     void require_variable_expression(const Expression &, std::string_view expected) const;
 
     void require_errors() const;

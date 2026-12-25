@@ -24,7 +24,10 @@ TEST_CASE("Parser: Function declarations", "[hyper_script][parser]")
         def foo() {
         }
 
-        def bar() {
+        def bar(one: i32) {
+        }
+
+        def baz(one: i64, two: Foo) {
         }
     )");
     context.require_parse_success();
@@ -32,9 +35,26 @@ TEST_CASE("Parser: Function declarations", "[hyper_script][parser]")
     const TranslationUnitDeclaration &translation_unit = context.require_unit();
     context.require_child_kinds(
         translation_unit.declarations,
-        { AstNodeKind::FunctionDeclaration, AstNodeKind::FunctionDeclaration });
+        {
+            AstNodeKind::FunctionDeclaration,
+            AstNodeKind::FunctionDeclaration,
+            AstNodeKind::FunctionDeclaration,
+        });
+
     CHECK(context.require_function(0).identifier == "foo");
+    CHECK(context.require_function(0).parameters.size() == 0);
+
     CHECK(context.require_function(1).identifier == "bar");
+    CHECK(context.require_function(1).parameters.size() == 1);
+    CHECK(context.require_function(1).parameters[0].first == "one");
+    context.require_type_expression(*context.require_function(1).parameters[0].second, "i32");
+
+    CHECK(context.require_function(2).identifier == "baz");
+    CHECK(context.require_function(2).parameters.size() == 2);
+    CHECK(context.require_function(2).parameters[0].first == "one");
+    context.require_type_expression(*context.require_function(2).parameters[0].second, "i64");
+    CHECK(context.require_function(2).parameters[1].first == "two");
+    context.require_type_expression(*context.require_function(2).parameters[1].second, "Foo");
 }
 
 TEST_CASE("Parser: Variable declaration", "[hyper_script][parser]")
@@ -42,14 +62,29 @@ TEST_CASE("Parser: Variable declaration", "[hyper_script][parser]")
     TestContext context(R"(
         def main() {
             let x = 10;
+            let y: i32 = 20;
+            let z: Foo = 30;
         }
     )");
     context.require_parse_success();
 
-    const DeclarationStatement &declaration = context.require_statement<DeclarationStatement>();
-    const VariableDeclaration &variable = context.require_node<VariableDeclaration>(declaration.declaration.get());
-    CHECK(variable.identifier == "x");
-    context.require_integer_literal(*variable.initializer, 10);
+    const DeclarationStatement &x_declaration = context.require_statement<DeclarationStatement>(0);
+    const VariableDeclaration &x_variable = context.require_node<VariableDeclaration>(x_declaration.declaration.get());
+    CHECK(x_variable.identifier == "x");
+    CHECK(x_variable.type == nullptr);
+    context.require_integer_literal(*x_variable.initializer, 10);
+
+    const DeclarationStatement &y_declaration = context.require_statement<DeclarationStatement>(1);
+    const VariableDeclaration &y_variable = context.require_node<VariableDeclaration>(y_declaration.declaration.get());
+    CHECK(y_variable.identifier == "y");
+    context.require_type_expression(*y_variable.type, "i32");
+    context.require_integer_literal(*y_variable.initializer, 20);
+
+    const DeclarationStatement &z_declaration = context.require_statement<DeclarationStatement>(2);
+    const VariableDeclaration &z_variable = context.require_node<VariableDeclaration>(z_declaration.declaration.get());
+    CHECK(z_variable.identifier == "z");
+    context.require_type_expression(*z_variable.type, "Foo");
+    context.require_integer_literal(*z_variable.initializer, 30);
 }
 
 TEST_CASE("Parser: Binary expression", "[hyper_script][parser]")

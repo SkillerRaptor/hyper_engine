@@ -25,6 +25,7 @@ enum struct AstNodeKind : u8 {
     BinaryExpression,
     CallExpression,
     LiteralExpression,
+    TypeExpression,
     VariableExpression,
 
     IntegerLiteral,
@@ -78,11 +79,16 @@ struct Statement : AstNode {
 
 struct FunctionDeclaration : Declaration {
     std::string_view identifier;
+    std::vector<std::pair<std::string_view, std::unique_ptr<Expression>>> parameters;
     std::unique_ptr<Statement> body;
 
-    explicit FunctionDeclaration(const std::string_view identifier, std::unique_ptr<Statement> body)
+    explicit FunctionDeclaration(
+        const std::string_view identifier,
+        std::vector<std::pair<std::string_view, std::unique_ptr<Expression>>> parameters,
+        std::unique_ptr<Statement> body)
         : Declaration(AstNodeKind::FunctionDeclaration)
         , identifier(identifier)
+        , parameters(std::move(parameters))
         , body(std::move(body))
     {
         HE_ASSERT(this->body != nullptr);
@@ -101,11 +107,14 @@ struct TranslationUnitDeclaration : Declaration {
 
 struct VariableDeclaration : Declaration {
     std::string_view identifier;
+    std::unique_ptr<Expression> type;
     std::unique_ptr<Expression> initializer;
 
-    explicit VariableDeclaration(const std::string_view identifier, std::unique_ptr<Expression> initializer)
+    explicit VariableDeclaration(
+        const std::string_view identifier, std::unique_ptr<Expression> type, std::unique_ptr<Expression> initializer)
         : Declaration(AstNodeKind::VariableDeclaration)
         , identifier(identifier)
+        , type(std::move(type))
         , initializer(std::move(initializer))
     {
         HE_ASSERT(!this->identifier.empty());
@@ -164,6 +173,17 @@ struct LiteralExpression : Expression {
         , literal(std::move(literal))
     {
         HE_ASSERT(this->literal != nullptr);
+    }
+};
+
+struct TypeExpression : Expression {
+    std::string_view identifier;
+
+    explicit TypeExpression(const std::string_view identifier)
+        : Expression(AstNodeKind::TypeExpression)
+        , identifier(identifier)
+    {
+        HE_ASSERT(!this->identifier.empty());
     }
 };
 

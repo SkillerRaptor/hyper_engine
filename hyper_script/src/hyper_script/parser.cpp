@@ -41,7 +41,32 @@ std::unique_ptr<Declaration> Parser::parse_function_declaration()
         return nullptr;
     }
 
-    // TODO: Parse arguments
+    std::vector<std::pair<std::string_view, std::unique_ptr<Expression>>> parameters;
+    if (!match(TokenKind::RightParenthesis)) {
+        while (true) {
+            std::optional<std::string_view> parameter_identifier = parse_identifier();
+            if (!parameter_identifier) {
+                return nullptr;
+            }
+
+            if (!consume(TokenKind::Colon)) {
+                return nullptr;
+            }
+
+            std::unique_ptr<Expression> parameter_type = parse_type_expression();
+            if (!parameter_type) {
+                return nullptr;
+            }
+
+            parameters.push_back(std::make_pair(parameter_identifier.value(), std::move(parameter_type)));
+
+            if (!match(TokenKind::Comma)) {
+                break;
+            }
+
+            consume(TokenKind::Comma);
+        }
+    }
 
     if (!consume(TokenKind::RightParenthesis)) {
         return nullptr;
@@ -52,7 +77,7 @@ std::unique_ptr<Declaration> Parser::parse_function_declaration()
         return nullptr;
     }
 
-    return std::make_unique<FunctionDeclaration>(*identifier, std::move(body));
+    return std::make_unique<FunctionDeclaration>(*identifier, std::move(parameters), std::move(body));
 }
 
 std::unique_ptr<Declaration> Parser::parse_translation_unit_declaration()
@@ -87,6 +112,16 @@ std::unique_ptr<Declaration> Parser::parse_variable_declaration()
         return nullptr;
     }
 
+    std::unique_ptr<Expression> type = nullptr;
+    if (match(TokenKind::Colon)) {
+        consume(TokenKind::Colon);
+
+        type = parse_type_expression();
+        if (!type) {
+            return nullptr;
+        }
+    }
+
     if (!consume(TokenKind::Equal)) {
         return nullptr;
     }
@@ -100,7 +135,7 @@ std::unique_ptr<Declaration> Parser::parse_variable_declaration()
         return nullptr;
     }
 
-    return std::make_unique<VariableDeclaration>(*identifier, std::move(initializer));
+    return std::make_unique<VariableDeclaration>(*identifier, std::move(type), std::move(initializer));
 }
 
 std::unique_ptr<Expression> Parser::parse_primary_expression()
@@ -222,6 +257,18 @@ std::unique_ptr<Expression> Parser::parse_call_expression()
     }
 
     return std::make_unique<CallExpression>(*identifier, std::move(arguments));
+}
+
+std::unique_ptr<Expression> Parser::parse_type_expression()
+{
+    const std::optional<std::string_view> identifier = parse_identifier();
+    if (!identifier) {
+        return nullptr;
+    }
+
+    // TODO: Add generics
+
+    return std::make_unique<TypeExpression>(*identifier);
 }
 
 std::unique_ptr<Expression> Parser::parse_variable_expression()

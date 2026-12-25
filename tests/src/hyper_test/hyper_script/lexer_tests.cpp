@@ -65,25 +65,25 @@ TEST_CASE("Lexer: Keywords", "[hyper_script][lexer]")
         });
 }
 
-TEST_CASE("Lexer: Built-in types", "[hyper_script][lexer]")
+TEST_CASE("Lexer: Built-in types as identifiers", "[hyper_script][lexer]")
 {
     TestContext context("bool i8 i16 i32 i64 u8 u16 u32 u64 f32 f64 void");
     context.lex();
     context.require_no_errors();
     context.require_tokens(
         {
-            { .kind = TokenKind::Bool, .lexeme = "bool" },
-            { .kind = TokenKind::I8, .lexeme = "i8" },
-            { .kind = TokenKind::I16, .lexeme = "i16" },
-            { .kind = TokenKind::I32, .lexeme = "i32" },
-            { .kind = TokenKind::I64, .lexeme = "i64" },
-            { .kind = TokenKind::U8, .lexeme = "u8" },
-            { .kind = TokenKind::U16, .lexeme = "u16" },
-            { .kind = TokenKind::U32, .lexeme = "u32" },
-            { .kind = TokenKind::U64, .lexeme = "u64" },
-            { .kind = TokenKind::F32, .lexeme = "f32" },
-            { .kind = TokenKind::F64, .lexeme = "f64" },
-            { .kind = TokenKind::Void, .lexeme = "void" },
+            { .kind = TokenKind::Identifier, .lexeme = "bool" },
+            { .kind = TokenKind::Identifier, .lexeme = "i8" },
+            { .kind = TokenKind::Identifier, .lexeme = "i16" },
+            { .kind = TokenKind::Identifier, .lexeme = "i32" },
+            { .kind = TokenKind::Identifier, .lexeme = "i64" },
+            { .kind = TokenKind::Identifier, .lexeme = "u8" },
+            { .kind = TokenKind::Identifier, .lexeme = "u16" },
+            { .kind = TokenKind::Identifier, .lexeme = "u32" },
+            { .kind = TokenKind::Identifier, .lexeme = "u64" },
+            { .kind = TokenKind::Identifier, .lexeme = "f32" },
+            { .kind = TokenKind::Identifier, .lexeme = "f64" },
+            { .kind = TokenKind::Identifier, .lexeme = "void" },
             { .kind = TokenKind::Eof, .lexeme = "" },
         });
 }
