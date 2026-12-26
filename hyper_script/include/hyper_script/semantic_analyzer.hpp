@@ -68,7 +68,7 @@ enum class SymbolKind {
 };
 
 struct Symbol {
-    Identifier identifier;
+    ast::Identifier identifier;
     SymbolKind kind;
     TypeId type = s_invalid_type_id;
 };
@@ -91,10 +91,10 @@ public:
     {
     }
 
-    bool declare_symbol(const Identifier &, SymbolId);
+    bool declare_symbol(const ast::Identifier &, SymbolId);
 
-    std::optional<SymbolId> lookup_local(const Identifier &) const;
-    std::optional<SymbolId> lookup(const Identifier &) const;
+    std::optional<SymbolId> lookup_local(const ast::Identifier &) const;
+    std::optional<SymbolId> lookup(const ast::Identifier &) const;
 
 private:
     Scope *m_parent;
@@ -437,11 +437,11 @@ struct SemanticResult {
 class SemanticAnalyzer {
 public:
     // TODO: Add support for modules/multiple files
-    explicit SemanticAnalyzer(DiagnosticEngine &diagnostics, const AstNode &ast)
+    explicit SemanticAnalyzer(DiagnosticEngine &diagnostics, const ast::Node &ast)
         : m_diagnostics(diagnostics)
         , m_ast(ast)
     {
-        HE_ASSERT(m_ast.kind == AstNodeKind::TranslationUnitDeclaration);
+        HE_ASSERT(m_ast.kind == ast::NodeKind::TranslationUnitDeclaration);
 
         m_current_scope = &m_global_scope;
     }
@@ -449,26 +449,26 @@ public:
     SemanticResult analyze();
 
 private:
-    void collect_top_level_declarations(const TranslationUnitDeclaration &);
-    void resolve_function_signatures(const TranslationUnitDeclaration &);
+    void collect_top_level_declarations(const ast::TranslationUnitDeclaration &);
+    void resolve_function_signatures(const ast::TranslationUnitDeclaration &);
 
-    hir::TranslationUnitDeclaration analyze_translation_unit(const TranslationUnitDeclaration &);
-    std::unique_ptr<hir::Declaration> analyze_function(const FunctionDeclaration &);
+    hir::TranslationUnitDeclaration analyze_translation_unit(const ast::TranslationUnitDeclaration &);
+    std::unique_ptr<hir::Declaration> analyze_function(const ast::FunctionDeclaration &);
 
-    std::unique_ptr<hir::Statement> analyze_statement(const Statement &);
-    std::unique_ptr<hir::Expression> analyze_expression(const Expression &);
+    std::unique_ptr<hir::Statement> analyze_statement(const ast::Statement &);
+    std::unique_ptr<hir::Expression> analyze_expression(const ast::Expression &);
 
-    TypeId resolve_type(const Expression &) const;
+    TypeId resolve_type(const ast::Expression &) const;
 
     bool is_error_type(TypeId) const;
 
     static bool is_integer_type(TypeKind);
-    static bool is_comparison_operation(BinaryOperation);
-    static bool is_relational_operation(BinaryOperation);
+    static bool is_comparison_operation(ast::BinaryOperation);
+    static bool is_relational_operation(ast::BinaryOperation);
 
 private:
     DiagnosticEngine &m_diagnostics;
-    const AstNode &m_ast;
+    const ast::Node &m_ast;
 
     SymbolTable m_symbol_table;
     TypeContext m_type_context;

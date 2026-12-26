@@ -34,7 +34,7 @@ std::span<Token> TestContext::lex()
     return m_tokens;
 }
 
-const AstNode &TestContext::parse()
+const ast::Node &TestContext::parse()
 {
     REQUIRE(m_lexed);
     REQUIRE_FALSE(m_parsed);
@@ -111,52 +111,52 @@ void TestContext::require_tokens(const std::initializer_list<ExpectedToken> expe
     }
 }
 
-const TranslationUnitDeclaration &TestContext::require_unit() const
+const ast::TranslationUnitDeclaration &TestContext::require_unit() const
 {
-    return require_root<TranslationUnitDeclaration>();
+    return require_root<ast::TranslationUnitDeclaration>();
 }
 
-const FunctionDeclaration &TestContext::require_function(const usize index) const
+const ast::FunctionDeclaration &TestContext::require_function(const usize index) const
 {
-    const std::span<const std::unique_ptr<Declaration>> &declarations = require_unit().declarations;
+    const std::span<const std::unique_ptr<ast::Declaration>> &declarations = require_unit().declarations;
     REQUIRE(index < declarations.size());
-    return require_node<FunctionDeclaration>(declarations[index].get());
+    return require_node<ast::FunctionDeclaration>(declarations[index].get());
 }
 
-const CompoundStatement &TestContext::require_body(const usize function_index) const
+const ast::CompoundStatement &TestContext::require_body(const usize function_index) const
 {
-    return require_node<CompoundStatement>(require_function(function_index).body.get());
+    return require_node<ast::CompoundStatement>(require_function(function_index).body.get());
 }
 
-const Expression &TestContext::require_expression() const
+const ast::Expression &TestContext::require_expression() const
 {
-    const ExpressionStatement &statement = require_statement<ExpressionStatement>();
+    const ast::ExpressionStatement &statement = require_statement<ast::ExpressionStatement>();
     return *statement.expression;
 }
 
-const Expression &TestContext::require_initializer(const usize statement_index) const
+const ast::Expression &TestContext::require_initializer(const usize statement_index) const
 {
-    const DeclarationStatement &statement = require_statement<DeclarationStatement>(statement_index);
-    const VariableDeclaration &variable = require_node<VariableDeclaration>(statement.declaration.get());
+    const ast::DeclarationStatement &statement = require_statement<ast::DeclarationStatement>(statement_index);
+    const ast::VariableDeclaration &variable = require_node<ast::VariableDeclaration>(statement.declaration.get());
     return *variable.initializer;
 }
 
-void TestContext::require_integer_literal(const Expression &expression, const u32 expected) const
+void TestContext::require_integer_literal(const ast::Expression &expression, const u32 expected) const
 {
-    const LiteralExpression &literal_expression = require_node<LiteralExpression>(expression);
-    const IntegerLiteral &literal = require_node<IntegerLiteral>(literal_expression.literal.get());
+    const ast::LiteralExpression &literal_expression = require_node<ast::LiteralExpression>(expression);
+    const ast::IntegerLiteral &literal = require_node<ast::IntegerLiteral>(literal_expression.literal.get());
     CHECK(literal.value == expected);
 }
 
-void TestContext::require_type_expression(const Expression &expression, std::string_view expected) const
+void TestContext::require_type_expression(const ast::Expression &expression, std::string_view expected) const
 {
-    const TypeExpression &type = require_node<TypeExpression>(expression);
+    const ast::TypeExpression &type = require_node<ast::TypeExpression>(expression);
     CHECK(type.identifier.value == expected);
 }
 
-void TestContext::require_variable_expression(const Expression &expression, const std::string_view expected) const
+void TestContext::require_variable_expression(const ast::Expression &expression, const std::string_view expected) const
 {
-    const VariableExpression &variable = require_node<VariableExpression>(expression);
+    const ast::VariableExpression &variable = require_node<ast::VariableExpression>(expression);
     CHECK(variable.identifier.value == expected);
 }
 

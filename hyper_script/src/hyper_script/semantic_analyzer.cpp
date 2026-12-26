@@ -89,12 +89,12 @@ Symbol &SymbolTable::get_mut(const SymbolId id)
     return m_symbols[id];
 }
 
-bool Scope::declare_symbol(const Identifier &identifier, const SymbolId id)
+bool Scope::declare_symbol(const ast::Identifier &identifier, const SymbolId id)
 {
     return m_symbols.emplace(identifier.value, id).second;
 }
 
-std::optional<SymbolId> Scope::lookup_local(const Identifier &identifier) const
+std::optional<SymbolId> Scope::lookup_local(const ast::Identifier &identifier) const
 {
     const auto it = m_symbols.find(identifier.value);
     if (it != m_symbols.end()) {
@@ -104,7 +104,7 @@ std::optional<SymbolId> Scope::lookup_local(const Identifier &identifier) const
     return std::nullopt;
 }
 
-std::optional<SymbolId> Scope::lookup(const Identifier &identifier) const
+std::optional<SymbolId> Scope::lookup(const ast::Identifier &identifier) const
 {
     const auto it = m_symbols.find(identifier.value);
     if (it != m_symbols.end()) {
@@ -120,7 +120,8 @@ std::optional<SymbolId> Scope::lookup(const Identifier &identifier) const
 
 SemanticResult SemanticAnalyzer::analyze()
 {
-    const TranslationUnitDeclaration &translation_unit = static_cast<const TranslationUnitDeclaration &>(m_ast);
+    const ast::TranslationUnitDeclaration &translation_unit
+        = static_cast<const ast::TranslationUnitDeclaration &>(m_ast);
 
     collect_top_level_declarations(translation_unit);
     // TODO: Resolve all type declarations
@@ -133,12 +134,12 @@ SemanticResult SemanticAnalyzer::analyze()
     };
 }
 
-void SemanticAnalyzer::collect_top_level_declarations(const TranslationUnitDeclaration &translation_unit)
+void SemanticAnalyzer::collect_top_level_declarations(const ast::TranslationUnitDeclaration &translation_unit)
 {
-    for (const std::unique_ptr<Declaration> &declaration : translation_unit.declarations) {
+    for (const std::unique_ptr<ast::Declaration> &declaration : translation_unit.declarations) {
         switch (declaration->kind) {
-        case AstNodeKind::FunctionDeclaration: {
-            const FunctionDeclaration &function = static_cast<const FunctionDeclaration &>(*declaration);
+        case ast::NodeKind::FunctionDeclaration: {
+            const ast::FunctionDeclaration &function = static_cast<const ast::FunctionDeclaration &>(*declaration);
 
             // TODO: Check that identifier does not clash with built-in types
 
@@ -170,21 +171,21 @@ void SemanticAnalyzer::collect_top_level_declarations(const TranslationUnitDecla
     }
 }
 
-void SemanticAnalyzer::resolve_function_signatures(const TranslationUnitDeclaration &translation_unit)
+void SemanticAnalyzer::resolve_function_signatures(const ast::TranslationUnitDeclaration &translation_unit)
 {
-    for (const std::unique_ptr<Declaration> &declaration : translation_unit.declarations) {
-        if (declaration->kind != AstNodeKind::FunctionDeclaration) {
+    for (const std::unique_ptr<ast::Declaration> &declaration : translation_unit.declarations) {
+        if (declaration->kind != ast::NodeKind::FunctionDeclaration) {
             continue;
         }
 
         // NOTE: This does not handle duplicate definitions, maybe keep a list with duplicates and skip them or stop
         // compilation after finding duplicates
-        const FunctionDeclaration &function = static_cast<const FunctionDeclaration &>(*declaration);
+        const ast::FunctionDeclaration &function = static_cast<const ast::FunctionDeclaration &>(*declaration);
         const std::optional<SymbolId> symbol_id = m_global_scope.lookup_local(function.identifier);
         HE_ASSERT(symbol_id.has_value());
 
         std::vector<TypeId> parameter_types;
-        for (const Parameter &parameter : function.parameters) {
+        for (const ast::Parameter &parameter : function.parameters) {
             HE_ASSERT(parameter.type != nullptr);
             parameter_types.push_back(resolve_type(*parameter.type));
         }
@@ -206,14 +207,14 @@ void SemanticAnalyzer::resolve_function_signatures(const TranslationUnitDeclarat
 }
 
 hir::TranslationUnitDeclaration
-    SemanticAnalyzer::analyze_translation_unit(const TranslationUnitDeclaration &translation_unit)
+    SemanticAnalyzer::analyze_translation_unit(const ast::TranslationUnitDeclaration &translation_unit)
 {
     std::vector<std::unique_ptr<hir::Declaration>> declarations;
 
-    for (const std::unique_ptr<Declaration> &declaration : translation_unit.declarations) {
+    for (const std::unique_ptr<ast::Declaration> &declaration : translation_unit.declarations) {
         switch (declaration->kind) {
-        case AstNodeKind::FunctionDeclaration: {
-            const FunctionDeclaration &function = static_cast<const FunctionDeclaration &>(*declaration);
+        case ast::NodeKind::FunctionDeclaration: {
+            const ast::FunctionDeclaration &function = static_cast<const ast::FunctionDeclaration &>(*declaration);
             const std::optional<SymbolId> symbol_id = m_global_scope.lookup_local(function.identifier);
             HE_ASSERT(symbol_id.has_value());
 
@@ -232,7 +233,7 @@ hir::TranslationUnitDeclaration
     return hir::TranslationUnitDeclaration(translation_unit.span, std::move(declarations));
 }
 
-std::unique_ptr<hir::Declaration> SemanticAnalyzer::analyze_function(const FunctionDeclaration &function)
+std::unique_ptr<hir::Declaration> SemanticAnalyzer::analyze_function(const ast::FunctionDeclaration &function)
 {
     const std::optional<SymbolId> function_symbol_id = m_global_scope.lookup_local(function.identifier);
     HE_ASSERT(function_symbol_id.has_value());
@@ -251,7 +252,7 @@ std::unique_ptr<hir::Declaration> SemanticAnalyzer::analyze_function(const Funct
 
     std::vector<SymbolId> parameters;
     for (usize i = 0; i < function.parameters.size(); ++i) {
-        const Parameter &parameter = function.parameters[i];
+        const ast::Parameter &parameter = function.parameters[i];
         const TypeId parameter_type = signature.parameter_types[i];
 
         if (const std::optional<SymbolId> previous_symbol_id = m_current_scope->lookup_local(parameter.identifier)) {
@@ -302,11 +303,11 @@ std::unique_ptr<hir::Declaration> SemanticAnalyzer::analyze_function(const Funct
         std::move(body));
 }
 
-std::unique_ptr<hir::Statement> SemanticAnalyzer::analyze_statement(const Statement &statement)
+std::unique_ptr<hir::Statement> SemanticAnalyzer::analyze_statement(const ast::Statement &statement)
 {
     switch (statement.kind) {
-    case AstNodeKind::AssignStatement: {
-        const AssignStatement &assignment_statement = static_cast<const AssignStatement &>(statement);
+    case ast::NodeKind::AssignStatement: {
+        const ast::AssignStatement &assignment_statement = static_cast<const ast::AssignStatement &>(statement);
         const std::optional<SymbolId> symbol_id = m_current_scope->lookup(assignment_statement.identifier);
 
         if (!symbol_id.has_value()) {
@@ -340,14 +341,14 @@ std::unique_ptr<hir::Statement> SemanticAnalyzer::analyze_statement(const Statem
 
         return std::make_unique<hir::AssignStatement>(assignment_statement.span, symbol_id.value(), std::move(value));
     }
-    case AstNodeKind::CompoundStatement: {
-        const CompoundStatement &compound_statement = static_cast<const CompoundStatement &>(statement);
+    case ast::NodeKind::CompoundStatement: {
+        const ast::CompoundStatement &compound_statement = static_cast<const ast::CompoundStatement &>(statement);
 
         Scope block_scope(m_current_scope);
         ScopeGuard guard(m_current_scope, block_scope);
 
         std::vector<std::unique_ptr<hir::Statement>> statements;
-        for (const std::unique_ptr<Statement> &child_statement : compound_statement.statements) {
+        for (const std::unique_ptr<ast::Statement> &child_statement : compound_statement.statements) {
             std::unique_ptr<hir::Statement> hir_statement = analyze_statement(*child_statement);
             if (hir_statement != nullptr) {
                 statements.push_back(std::move(hir_statement));
@@ -356,12 +357,13 @@ std::unique_ptr<hir::Statement> SemanticAnalyzer::analyze_statement(const Statem
 
         return std::make_unique<hir::CompoundStatement>(compound_statement.span, std::move(statements));
     }
-    case AstNodeKind::DeclarationStatement: {
-        const DeclarationStatement &declaration_statement = static_cast<const DeclarationStatement &>(statement);
-        HE_ASSERT(declaration_statement.declaration->kind == AstNodeKind::VariableDeclaration);
+    case ast::NodeKind::DeclarationStatement: {
+        const ast::DeclarationStatement &declaration_statement
+            = static_cast<const ast::DeclarationStatement &>(statement);
+        HE_ASSERT(declaration_statement.declaration->kind == ast::NodeKind::VariableDeclaration);
 
-        const VariableDeclaration &variable
-            = static_cast<const VariableDeclaration &>(*declaration_statement.declaration);
+        const ast::VariableDeclaration &variable
+            = static_cast<const ast::VariableDeclaration &>(*declaration_statement.declaration);
         if (const std::optional<SymbolId> previous_symbol_id = m_current_scope->lookup_local(variable.identifier)) {
             const Symbol &previous_symbol = m_symbol_table.get(*previous_symbol_id);
             m_diagnostics
@@ -405,8 +407,8 @@ std::unique_ptr<hir::Statement> SemanticAnalyzer::analyze_statement(const Statem
             = std::make_unique<hir::VariableDeclaration>(variable.span, symbol_id, type, std::move(initializer));
         return std::make_unique<hir::DeclarationStatement>(std::move(hir_variable_declaration));
     }
-    case AstNodeKind::ExpressionStatement: {
-        const ExpressionStatement &expression_statement = static_cast<const ExpressionStatement &>(statement);
+    case ast::NodeKind::ExpressionStatement: {
+        const ast::ExpressionStatement &expression_statement = static_cast<const ast::ExpressionStatement &>(statement);
 
         std::unique_ptr<hir::Expression> hir_expression = analyze_expression(*expression_statement.expression);
         if (hir_expression == nullptr) {
@@ -415,8 +417,8 @@ std::unique_ptr<hir::Statement> SemanticAnalyzer::analyze_statement(const Statem
 
         return std::make_unique<hir::ExpressionStatement>(std::move(hir_expression));
     }
-    case AstNodeKind::IfStatement: {
-        const IfStatement &if_statement = static_cast<const IfStatement &>(statement);
+    case ast::NodeKind::IfStatement: {
+        const ast::IfStatement &if_statement = static_cast<const ast::IfStatement &>(statement);
 
         std::unique_ptr<hir::Expression> condition = analyze_expression(*if_statement.condition);
         if (condition == nullptr) {
@@ -451,8 +453,8 @@ std::unique_ptr<hir::Statement> SemanticAnalyzer::analyze_statement(const Statem
             std::move(then_body),
             std::move(else_body));
     }
-    case AstNodeKind::ReturnStatement: {
-        const ReturnStatement &return_statement = static_cast<const ReturnStatement &>(statement);
+    case ast::NodeKind::ReturnStatement: {
+        const ast::ReturnStatement &return_statement = static_cast<const ast::ReturnStatement &>(statement);
 
         const TypeKind return_kind = m_type_context.get(m_current_return_type).kind;
 
@@ -490,8 +492,8 @@ std::unique_ptr<hir::Statement> SemanticAnalyzer::analyze_statement(const Statem
 
         return std::make_unique<hir::ReturnStatement>(return_statement.span, std::move(value));
     }
-    case AstNodeKind::WhileStatement: {
-        const WhileStatement &while_statement = static_cast<const WhileStatement &>(statement);
+    case ast::NodeKind::WhileStatement: {
+        const ast::WhileStatement &while_statement = static_cast<const ast::WhileStatement &>(statement);
 
         std::unique_ptr<hir::Expression> condition = analyze_expression(*while_statement.condition);
         if (condition == nullptr) {
@@ -518,11 +520,11 @@ std::unique_ptr<hir::Statement> SemanticAnalyzer::analyze_statement(const Statem
     }
 }
 
-std::unique_ptr<hir::Expression> SemanticAnalyzer::analyze_expression(const Expression &expression)
+std::unique_ptr<hir::Expression> SemanticAnalyzer::analyze_expression(const ast::Expression &expression)
 {
     switch (expression.kind) {
-    case AstNodeKind::BinaryExpression: {
-        const BinaryExpression &binary_expression = static_cast<const BinaryExpression &>(expression);
+    case ast::NodeKind::BinaryExpression: {
+        const ast::BinaryExpression &binary_expression = static_cast<const ast::BinaryExpression &>(expression);
 
         std::unique_ptr<hir::Expression> left = analyze_expression(*binary_expression.left);
         std::unique_ptr<hir::Expression> right = analyze_expression(*binary_expression.right);
@@ -563,8 +565,8 @@ std::unique_ptr<hir::Expression> SemanticAnalyzer::analyze_expression(const Expr
             std::move(right),
             result_type);
     }
-    case AstNodeKind::CallExpression: {
-        const CallExpression &call_expression = static_cast<const CallExpression &>(expression);
+    case ast::NodeKind::CallExpression: {
+        const ast::CallExpression &call_expression = static_cast<const ast::CallExpression &>(expression);
 
         const std::optional<SymbolId> symbol_id = m_current_scope->lookup(call_expression.identifier);
         if (!symbol_id.has_value()) {
@@ -635,20 +637,20 @@ std::unique_ptr<hir::Expression> SemanticAnalyzer::analyze_expression(const Expr
             std::move(arguments),
             signature.return_type);
     }
-    case AstNodeKind::LiteralExpression: {
-        const LiteralExpression &literal_expression = static_cast<const LiteralExpression &>(expression);
+    case ast::NodeKind::LiteralExpression: {
+        const ast::LiteralExpression &literal_expression = static_cast<const ast::LiteralExpression &>(expression);
 
         TypeId type;
         std::unique_ptr<hir::Literal> literal;
         switch (literal_expression.literal->kind) {
-        case AstNodeKind::BooleanLiteral: {
-            const BooleanLiteral &boolean = static_cast<const BooleanLiteral &>(*literal_expression.literal);
+        case ast::NodeKind::BooleanLiteral: {
+            const ast::BooleanLiteral &boolean = static_cast<const ast::BooleanLiteral &>(*literal_expression.literal);
             type = m_type_context.get_builtin(TypeKind::Bool);
             literal = std::make_unique<hir::BooleanLiteral>(boolean.span, boolean.value);
             break;
         }
-        case AstNodeKind::IntegerLiteral: {
-            const IntegerLiteral &integer = static_cast<const IntegerLiteral &>(*literal_expression.literal);
+        case ast::NodeKind::IntegerLiteral: {
+            const ast::IntegerLiteral &integer = static_cast<const ast::IntegerLiteral &>(*literal_expression.literal);
             type = m_type_context.get_builtin(TypeKind::I32); // Assume i32 for every integer literal for now
             literal = std::make_unique<hir::IntegerLiteral>(integer.span, integer.value);
             break;
@@ -659,8 +661,8 @@ std::unique_ptr<hir::Expression> SemanticAnalyzer::analyze_expression(const Expr
 
         return std::make_unique<hir::LiteralExpression>(std::move(literal), type);
     }
-    case AstNodeKind::VariableExpression: {
-        const VariableExpression &variable_expression = static_cast<const VariableExpression &>(expression);
+    case ast::NodeKind::VariableExpression: {
+        const ast::VariableExpression &variable_expression = static_cast<const ast::VariableExpression &>(expression);
 
         const std::optional<SymbolId> symbol_id = m_current_scope->lookup(variable_expression.identifier);
         if (!symbol_id.has_value()) {
@@ -684,11 +686,11 @@ std::unique_ptr<hir::Expression> SemanticAnalyzer::analyze_expression(const Expr
     }
 }
 
-TypeId SemanticAnalyzer::resolve_type(const Expression &expression) const
+TypeId SemanticAnalyzer::resolve_type(const ast::Expression &expression) const
 {
-    HE_ASSERT(expression.kind == AstNodeKind::TypeExpression);
+    HE_ASSERT(expression.kind == ast::NodeKind::TypeExpression);
 
-    const TypeExpression &type_expression = static_cast<const TypeExpression &>(expression);
+    const ast::TypeExpression &type_expression = static_cast<const ast::TypeExpression &>(expression);
 
     const std::string_view name = type_expression.identifier.value;
 
@@ -759,28 +761,28 @@ bool SemanticAnalyzer::is_integer_type(const TypeKind kind)
     }
 }
 
-bool SemanticAnalyzer::is_comparison_operation(const BinaryOperation operation)
+bool SemanticAnalyzer::is_comparison_operation(const ast::BinaryOperation operation)
 {
     switch (operation) {
-    case BinaryOperation::Equal:
-    case BinaryOperation::NotEqual:
-    case BinaryOperation::LessThan:
-    case BinaryOperation::LessThanOrEqual:
-    case BinaryOperation::GreaterThan:
-    case BinaryOperation::GreaterThanOrEqual:
+    case ast::BinaryOperation::Equal:
+    case ast::BinaryOperation::NotEqual:
+    case ast::BinaryOperation::LessThan:
+    case ast::BinaryOperation::LessThanOrEqual:
+    case ast::BinaryOperation::GreaterThan:
+    case ast::BinaryOperation::GreaterThanOrEqual:
         return true;
     default:
         return false;
     }
 }
 
-bool SemanticAnalyzer::is_relational_operation(const BinaryOperation operation)
+bool SemanticAnalyzer::is_relational_operation(const ast::BinaryOperation operation)
 {
     switch (operation) {
-    case BinaryOperation::LessThan:
-    case BinaryOperation::LessThanOrEqual:
-    case BinaryOperation::GreaterThan:
-    case BinaryOperation::GreaterThanOrEqual:
+    case ast::BinaryOperation::LessThan:
+    case ast::BinaryOperation::LessThanOrEqual:
+    case ast::BinaryOperation::GreaterThan:
+    case ast::BinaryOperation::GreaterThanOrEqual:
         return true;
     default:
         return false;

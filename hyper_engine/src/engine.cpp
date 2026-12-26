@@ -132,7 +132,7 @@ void Engine::compile(const File &file, const bool dump)
     const std::chrono::time_point<std::chrono::steady_clock> parsing_start_time = std::chrono::steady_clock::now();
 
     script::Parser parser(diagnostic_engine, tokens);
-    std::unique_ptr<script::AstNode> ast = parser.parse();
+    std::unique_ptr<script::ast::Node> ast = parser.parse();
     if (diagnostic_engine.has_errors()) {
         renderer.render_all(diagnostic_engine.diagnostics());
         return;

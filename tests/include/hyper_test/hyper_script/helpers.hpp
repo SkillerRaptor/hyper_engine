@@ -39,7 +39,7 @@ public:
     explicit TestContext(std::string source);
 
     std::span<Token> lex();
-    const AstNode &parse();
+    const ast::Node &parse();
     SemanticResult analyze();
 
     void require_parse_success();
@@ -48,7 +48,7 @@ public:
     void require_tokens(std::initializer_list<ExpectedToken> expected) const;
 
     template <typename T>
-    const T &require_node(const AstNode *node) const
+    const T &require_node(const ast::Node *node) const
     {
         REQUIRE(node != nullptr);
 
@@ -59,7 +59,7 @@ public:
     }
 
     template <typename T>
-    const T &require_node(const AstNode &node) const
+    const T &require_node(const ast::Node &node) const
     {
         return require_node<T>(&node);
     }
@@ -74,12 +74,12 @@ public:
 
     template <typename NodeType>
     void require_child_kinds(
-        const std::vector<std::unique_ptr<NodeType>> &nodes, const std::initializer_list<AstNodeKind> expected) const
+        const std::vector<std::unique_ptr<NodeType>> &nodes, const std::initializer_list<ast::NodeKind> expected) const
     {
         REQUIRE(nodes.size() == expected.size());
 
         usize index = 0;
-        for (const AstNodeKind kind : expected) {
+        for (const ast::NodeKind kind : expected) {
             CAPTURE(index);
             REQUIRE(nodes[index] != nullptr);
             CHECK(nodes[index]->kind == kind);
@@ -87,24 +87,24 @@ public:
         }
     }
 
-    const TranslationUnitDeclaration &require_unit() const;
-    const FunctionDeclaration &require_function(usize index = 0) const;
-    const CompoundStatement &require_body(usize function_index = 0) const;
+    const ast::TranslationUnitDeclaration &require_unit() const;
+    const ast::FunctionDeclaration &require_function(usize index = 0) const;
+    const ast::CompoundStatement &require_body(usize function_index = 0) const;
 
     template <typename T>
     const T &require_statement(const usize function_index = 0, const usize index = 0) const
     {
-        const CompoundStatement &body = require_body(function_index);
+        const ast::CompoundStatement &body = require_body(function_index);
         REQUIRE(index < body.statements.size());
         return require_node<T>(body.statements[index].get());
     }
 
-    const Expression &require_expression() const;
-    const Expression &require_initializer(usize statement_index = 0) const;
+    const ast::Expression &require_expression() const;
+    const ast::Expression &require_initializer(usize statement_index = 0) const;
 
-    void require_integer_literal(const Expression &, u32 expected) const;
-    void require_type_expression(const Expression &, std::string_view expected) const;
-    void require_variable_expression(const Expression &, std::string_view expected) const;
+    void require_integer_literal(const ast::Expression &, u32 expected) const;
+    void require_type_expression(const ast::Expression &, std::string_view expected) const;
+    void require_variable_expression(const ast::Expression &, std::string_view expected) const;
 
     void require_errors() const;
     void require_no_errors() const;
@@ -126,7 +126,7 @@ private:
     SourceId m_source_id;
 
     std::vector<Token> m_tokens;
-    std::unique_ptr<AstNode> m_ast = nullptr;
+    std::unique_ptr<ast::Node> m_ast = nullptr;
 
     bool m_lexed = false;
     bool m_parsed = false;

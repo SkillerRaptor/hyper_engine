@@ -112,20 +112,20 @@ void dump_tokens(const std::span<const Token> tokens)
     HE_INFO("`- {}", token_to_string(tokens.back()));
 }
 
-static void dump_node(const AstNode &node, const std::string &prefix, const bool is_last, const bool is_root = false)
+static void dump_node(const ast::Node &node, const std::string &prefix, const bool is_last, const bool is_root = false)
 {
     const std::string connector = is_root ? "" : (is_last ? "`- " : "|- ");
     const std::string child_prefix = prefix + (is_root ? "" : (is_last ? "   " : "|  "));
 
     switch (node.kind) {
-    case AstNodeKind::FunctionDeclaration: {
-        const FunctionDeclaration &declaration = static_cast<const FunctionDeclaration &>(node);
+    case ast::NodeKind::FunctionDeclaration: {
+        const ast::FunctionDeclaration &declaration = static_cast<const ast::FunctionDeclaration &>(node);
         HE_INFO("{}{}FunctionDeclaration {{ identifier: {} }}", prefix, connector, declaration.identifier.value);
         dump_node(*declaration.body, child_prefix, true);
         break;
     }
-    case AstNodeKind::TranslationUnitDeclaration: {
-        const TranslationUnitDeclaration &declaration = static_cast<const TranslationUnitDeclaration &>(node);
+    case ast::NodeKind::TranslationUnitDeclaration: {
+        const ast::TranslationUnitDeclaration &declaration = static_cast<const ast::TranslationUnitDeclaration &>(node);
         HE_INFO("{}{}TranslationUnitDeclaration", prefix, connector);
         if (declaration.declarations.empty()) {
             break;
@@ -136,35 +136,35 @@ static void dump_node(const AstNode &node, const std::string &prefix, const bool
         dump_node(*declaration.declarations.back(), child_prefix, true);
         break;
     }
-    case AstNodeKind::VariableDeclaration: {
-        const VariableDeclaration &declaration = static_cast<const VariableDeclaration &>(node);
+    case ast::NodeKind::VariableDeclaration: {
+        const ast::VariableDeclaration &declaration = static_cast<const ast::VariableDeclaration &>(node);
         HE_INFO("{}{}VariableDeclaration {{ identifier: {} }}", prefix, connector, declaration.identifier.value);
         dump_node(*declaration.initializer, child_prefix, true);
         break;
     }
-    case AstNodeKind::BinaryExpression: {
-        const BinaryExpression &expression = static_cast<const BinaryExpression &>(node);
+    case ast::NodeKind::BinaryExpression: {
+        const ast::BinaryExpression &expression = static_cast<const ast::BinaryExpression &>(node);
         const std::string_view operation = [&]() {
             switch (expression.operation) {
-            case BinaryOperation::Addition:
+            case ast::BinaryOperation::Addition:
                 return "Addition";
-            case BinaryOperation::Subtraction:
+            case ast::BinaryOperation::Subtraction:
                 return "Subtraction";
-            case BinaryOperation::Multiplication:
+            case ast::BinaryOperation::Multiplication:
                 return "Multiplication";
-            case BinaryOperation::Division:
+            case ast::BinaryOperation::Division:
                 return "Division";
-            case BinaryOperation::Equal:
+            case ast::BinaryOperation::Equal:
                 return "Equal";
-            case BinaryOperation::NotEqual:
+            case ast::BinaryOperation::NotEqual:
                 return "NotEqual";
-            case BinaryOperation::LessThan:
+            case ast::BinaryOperation::LessThan:
                 return "LessThan";
-            case BinaryOperation::LessThanOrEqual:
+            case ast::BinaryOperation::LessThanOrEqual:
                 return "LessThanOrEqual";
-            case BinaryOperation::GreaterThan:
+            case ast::BinaryOperation::GreaterThan:
                 return "GreaterThan";
-            case BinaryOperation::GreaterThanOrEqual:
+            case ast::BinaryOperation::GreaterThanOrEqual:
                 return "GreaterThanOrEqual";
             default:
                 HE_UNREACHABLE();
@@ -175,8 +175,8 @@ static void dump_node(const AstNode &node, const std::string &prefix, const bool
         dump_node(*expression.right, child_prefix, true);
         break;
     }
-    case AstNodeKind::CallExpression: {
-        const CallExpression &expression = static_cast<const CallExpression &>(node);
+    case ast::NodeKind::CallExpression: {
+        const ast::CallExpression &expression = static_cast<const ast::CallExpression &>(node);
         HE_INFO("{}{}CallExpression {{ identifier: {} }}", prefix, connector, expression.identifier.value);
         if (expression.arguments.empty()) {
             break;
@@ -187,30 +187,30 @@ static void dump_node(const AstNode &node, const std::string &prefix, const bool
         dump_node(*expression.arguments.back(), child_prefix, true);
         break;
     }
-    case AstNodeKind::LiteralExpression: {
-        const LiteralExpression &expression = static_cast<const LiteralExpression &>(node);
+    case ast::NodeKind::LiteralExpression: {
+        const ast::LiteralExpression &expression = static_cast<const ast::LiteralExpression &>(node);
         HE_INFO("{}{}LiteralExpression", prefix, connector);
         dump_node(*expression.literal, child_prefix, true);
         break;
     }
-    case AstNodeKind::VariableExpression: {
-        const VariableExpression &expression = static_cast<const VariableExpression &>(node);
+    case ast::NodeKind::VariableExpression: {
+        const ast::VariableExpression &expression = static_cast<const ast::VariableExpression &>(node);
         HE_INFO("{}{}VariableExpression {{ identifier: {} }}", prefix, connector, expression.identifier.value);
         break;
     }
-    case AstNodeKind::IntegerLiteral: {
-        const IntegerLiteral &literal = static_cast<const IntegerLiteral &>(node);
+    case ast::NodeKind::IntegerLiteral: {
+        const ast::IntegerLiteral &literal = static_cast<const ast::IntegerLiteral &>(node);
         HE_INFO("{}{}IntegerLiteral {{ value: {} }}", prefix, connector, literal.value);
         break;
     }
-    case AstNodeKind::AssignStatement: {
-        const AssignStatement &statement = static_cast<const AssignStatement &>(node);
+    case ast::NodeKind::AssignStatement: {
+        const ast::AssignStatement &statement = static_cast<const ast::AssignStatement &>(node);
         HE_INFO("{}{}AssignStatement {{ identifier: {} }}", prefix, connector, statement.identifier.value);
         dump_node(*statement.value, child_prefix, true);
         break;
     }
-    case AstNodeKind::CompoundStatement: {
-        const CompoundStatement &statement = static_cast<const CompoundStatement &>(node);
+    case ast::NodeKind::CompoundStatement: {
+        const ast::CompoundStatement &statement = static_cast<const ast::CompoundStatement &>(node);
         HE_INFO("{}{}CompoundStatement", prefix, connector);
         if (statement.statements.empty()) {
             break;
@@ -221,20 +221,20 @@ static void dump_node(const AstNode &node, const std::string &prefix, const bool
         dump_node(*statement.statements.back(), child_prefix, true);
         break;
     }
-    case AstNodeKind::DeclarationStatement: {
-        const DeclarationStatement &statement = static_cast<const DeclarationStatement &>(node);
+    case ast::NodeKind::DeclarationStatement: {
+        const ast::DeclarationStatement &statement = static_cast<const ast::DeclarationStatement &>(node);
         HE_INFO("{}{}DeclarationStatement", prefix, connector);
         dump_node(*statement.declaration, child_prefix, true);
         break;
     }
-    case AstNodeKind::ExpressionStatement: {
-        const ExpressionStatement &statement = static_cast<const ExpressionStatement &>(node);
+    case ast::NodeKind::ExpressionStatement: {
+        const ast::ExpressionStatement &statement = static_cast<const ast::ExpressionStatement &>(node);
         HE_INFO("{}{}ExpressionStatement", prefix, connector);
         dump_node(*statement.expression, child_prefix, true);
         break;
     }
-    case AstNodeKind::IfStatement: {
-        const IfStatement &statement = static_cast<const IfStatement &>(node);
+    case ast::NodeKind::IfStatement: {
+        const ast::IfStatement &statement = static_cast<const ast::IfStatement &>(node);
         HE_INFO("{}{}IfStatement", prefix, connector);
         dump_node(*statement.condition, child_prefix, false);
         dump_node(*statement.then_body, child_prefix, statement.else_body == nullptr);
@@ -243,8 +243,8 @@ static void dump_node(const AstNode &node, const std::string &prefix, const bool
         }
         break;
     }
-    case AstNodeKind::WhileStatement: {
-        const WhileStatement &statement = static_cast<const WhileStatement &>(node);
+    case ast::NodeKind::WhileStatement: {
+        const ast::WhileStatement &statement = static_cast<const ast::WhileStatement &>(node);
         HE_INFO("{}{}WhileStatement", prefix, connector);
         dump_node(*statement.condition, child_prefix, false);
         dump_node(*statement.body, child_prefix, true);
@@ -255,6 +255,6 @@ static void dump_node(const AstNode &node, const std::string &prefix, const bool
     }
 }
 
-void dump_ast(const AstNode &node) { dump_node(node, "", true, true); }
+void dump_ast(const ast::Node &node) { dump_node(node, "", true, true); }
 
 } // namespace he::script
