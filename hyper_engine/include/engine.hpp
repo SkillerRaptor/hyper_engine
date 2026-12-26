@@ -39,7 +39,7 @@ private:
     void update(f32 delta_time);
     void render() const;
 
-    void compile(std::span<const File>);
+    void compile(const File &, bool dump);
 
 private:
     std::unique_ptr<platform::Window> m_window = nullptr;

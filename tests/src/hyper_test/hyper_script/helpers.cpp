@@ -49,6 +49,17 @@ const AstNode &TestContext::parse()
     return *m_ast;
 }
 
+SemanticResult TestContext::analyze()
+{
+    REQUIRE(m_lexed);
+    REQUIRE(m_parsed);
+
+    REQUIRE_FALSE(m_diagnostic_engine.has_errors());
+
+    SemanticAnalyzer semantic_analyzer(m_diagnostic_engine, *m_ast);
+    return semantic_analyzer.analyze();
+}
+
 void TestContext::require_parse_success()
 {
     lex();

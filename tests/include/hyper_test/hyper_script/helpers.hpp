@@ -13,6 +13,7 @@
 
 #include <hyper_script/ast.hpp>
 #include <hyper_script/diagnostics.hpp>
+#include <hyper_script/semantic_analyzer.hpp>
 #include <hyper_script/source_manager.hpp>
 #include <hyper_script/token.hpp>
 
@@ -39,6 +40,7 @@ public:
 
     std::span<Token> lex();
     const AstNode &parse();
+    SemanticResult analyze();
 
     void require_parse_success();
 

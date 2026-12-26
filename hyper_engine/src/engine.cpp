@@ -14,6 +14,7 @@
 #include <hyper_script/diagnostics.hpp>
 #include <hyper_script/lexer.hpp>
 #include <hyper_script/parser.hpp>
+#include <hyper_script/semantic_analyzer.hpp>
 #include <hyper_script/source_manager.hpp>
 
 namespace he {
@@ -26,35 +27,37 @@ Engine::Engine()
     m_graphics_device = rhi::GraphicsDevice::create(rhi::GraphicsApi::Vulkan, *m_window);
 
     constexpr std::string_view source = R"(
-def foo() {
-    let a = 0;
-    let b = a + 10;
-    let c = a + b;
-    let d = a + b + c;
+        def print(value: i32) {
+        }
 
-    let x = 10;
-    let y = 20;
-    print(x);
-    print(y);
+        def foo() {
+            let a = 0;
+            let b = a + 10;
+            let c = a + b;
+            let d = a + b + c;
 
-    let z = 0;
-    if (x > y) {
-      z = x - y;
-    } else {
-      z = x + y;
-    }
+            let x = 10;
+            let y = 20;
+            print(x);
+            print(y);
 
-    print(z);
-}
+            let z = 0;
+            if (x > y) {
+              z = x - y;
+            } else {
+              z = x + y;
+            }
+
+            print(z);
+        }
     )";
 
-    const File file = {
-        .path = "./test.hyper",
-        .source = std::string(source),
-    };
-
-    const std::vector<File> files = { file };
-    compile({ files });
+    compile(
+        {
+            .path = "./test.hyper",
+            .source = std::string(source),
+        },
+        false);
 
     const std::chrono::time_point<std::chrono::steady_clock> end_time = std::chrono::steady_clock::now();
     const std::chrono::duration<f32> elapsed_seconds = end_time - start_time;
@@ -101,34 +104,70 @@ void Engine::update(const f32 delta_time) { (void) delta_time; }
 
 void Engine::render() const { }
 
-void Engine::compile(const std::span<const File> files)
+void Engine::compile(const File &file, const bool dump)
 {
+    const std::chrono::time_point<std::chrono::steady_clock> start_time = std::chrono::steady_clock::now();
+
     script::SourceManager source_manager;
     script::DiagnosticEngine diagnostic_engine;
+    const script::DiagnosticRenderer renderer(source_manager);
 
-    for (const File file : files) {
-        const script::SourceId source_id = source_manager.add_file(file.path, file.source);
-        const usize errors_before = diagnostic_engine.error_count();
+    const script::SourceId source_id = source_manager.add_file(file.path, file.source);
 
-        script::Lexer lexer(source_manager, diagnostic_engine, source_id);
-        const std::vector<script::Token> tokens = lexer.lex();
-        if (diagnostic_engine.error_count() > errors_before) {
-            continue;
-        }
+    const std::chrono::time_point<std::chrono::steady_clock> lexing_start_time = std::chrono::steady_clock::now();
 
+    script::Lexer lexer(source_manager, diagnostic_engine, source_id);
+    const std::vector<script::Token> tokens = lexer.lex();
+    if (diagnostic_engine.has_errors()) {
+        renderer.render_all(diagnostic_engine.diagnostics());
+        return;
+    }
+
+    const std::chrono::time_point<std::chrono::steady_clock> lexing_end_time = std::chrono::steady_clock::now();
+
+    if (dump) {
         script::dump_tokens(tokens);
+    }
 
-        script::Parser parser(diagnostic_engine, tokens);
-        const std::unique_ptr<script::AstNode> ast = parser.parse();
-        if (diagnostic_engine.error_count() > errors_before) {
-            continue;
-        }
+    const std::chrono::time_point<std::chrono::steady_clock> parsing_start_time = std::chrono::steady_clock::now();
 
+    script::Parser parser(diagnostic_engine, tokens);
+    std::unique_ptr<script::AstNode> ast = parser.parse();
+    if (diagnostic_engine.has_errors()) {
+        renderer.render_all(diagnostic_engine.diagnostics());
+        return;
+    }
+
+    const std::chrono::time_point<std::chrono::steady_clock> parsing_end_time = std::chrono::steady_clock::now();
+
+    if (dump) {
         script::dump_ast(*ast);
     }
 
-    script::DiagnosticRenderer renderer(source_manager);
-    renderer.render_all(diagnostic_engine.diagnostics());
+    const std::chrono::time_point<std::chrono::steady_clock> semantic_start_time = std::chrono::steady_clock::now();
+
+    script::SemanticAnalyzer semantic_analyzer(diagnostic_engine, *ast);
+    semantic_analyzer.analyze();
+    if (diagnostic_engine.has_errors()) {
+        renderer.render_all(diagnostic_engine.diagnostics());
+        return;
+    }
+
+    const std::chrono::time_point<std::chrono::steady_clock> semantic_end_time = std::chrono::steady_clock::now();
+
+    const std::chrono::time_point<std::chrono::steady_clock> end_time = std::chrono::steady_clock::now();
+    const std::chrono::duration<f32> lexing_elapsed_seconds = lexing_end_time - lexing_start_time;
+    const std::chrono::duration<f32> parsing_elapsed_seconds = parsing_end_time - parsing_start_time;
+    const std::chrono::duration<f32> semantic_elapsed_seconds = semantic_end_time - semantic_start_time;
+    const std::chrono::duration<f32> elapsed_seconds = end_time - start_time;
+
+    HE_INFO(
+        "Completed compilation of {} (lexing={:.2}s, parsing={:.2}s, semantic={:.2}s, total={:.2}s)",
+        file.path,
+        lexing_elapsed_seconds.count(),
+        parsing_elapsed_seconds.count(),
+        semantic_elapsed_seconds.count(),
+        elapsed_seconds.count());
 }
 
 } // namespace he

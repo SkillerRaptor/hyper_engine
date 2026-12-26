@@ -9,6 +9,7 @@ set(SOURCES
         src/hyper_script/diagnostics.cpp
         src/hyper_script/lexer.cpp
         src/hyper_script/parser.cpp
+        src/hyper_script/semantic_analyzer.cpp
         src/hyper_script/source_manager.cpp)
 
 set(HEADERS
@@ -17,6 +18,7 @@ set(HEADERS
         include/hyper_script/diagnostics.hpp
         include/hyper_script/lexer.hpp
         include/hyper_script/parser.hpp
+        include/hyper_script/semantic_analyzer.hpp
         include/hyper_script/source_manager.hpp
         include/hyper_script/token.hpp)
 
