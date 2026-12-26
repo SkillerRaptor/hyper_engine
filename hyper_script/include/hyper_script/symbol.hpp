@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include <limits>
 #include <vector>
 
 #include <hyper_core/types.hpp>
