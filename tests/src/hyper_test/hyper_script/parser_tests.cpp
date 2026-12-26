@@ -41,20 +41,20 @@ TEST_CASE("Parser: Function declarations", "[hyper_script][parser]")
             AstNodeKind::FunctionDeclaration,
         });
 
-    CHECK(context.require_function(0).identifier == "foo");
+    CHECK(context.require_function(0).identifier.value == "foo");
     CHECK(context.require_function(0).parameters.size() == 0);
 
-    CHECK(context.require_function(1).identifier == "bar");
+    CHECK(context.require_function(1).identifier.value == "bar");
     CHECK(context.require_function(1).parameters.size() == 1);
-    CHECK(context.require_function(1).parameters[0].first == "one");
-    context.require_type_expression(*context.require_function(1).parameters[0].second, "i32");
+    CHECK(context.require_function(1).parameters[0].identifier.value == "one");
+    context.require_type_expression(*context.require_function(1).parameters[0].type, "i32");
 
-    CHECK(context.require_function(2).identifier == "baz");
+    CHECK(context.require_function(2).identifier.value == "baz");
     CHECK(context.require_function(2).parameters.size() == 2);
-    CHECK(context.require_function(2).parameters[0].first == "one");
-    context.require_type_expression(*context.require_function(2).parameters[0].second, "i64");
-    CHECK(context.require_function(2).parameters[1].first == "two");
-    context.require_type_expression(*context.require_function(2).parameters[1].second, "Foo");
+    CHECK(context.require_function(2).parameters[0].identifier.value == "one");
+    context.require_type_expression(*context.require_function(2).parameters[0].type, "i64");
+    CHECK(context.require_function(2).parameters[1].identifier.value == "two");
+    context.require_type_expression(*context.require_function(2).parameters[1].type, "Foo");
     context.require_type_expression(*context.require_function(2).return_type, "i32");
 }
 
@@ -71,19 +71,19 @@ TEST_CASE("Parser: Variable declaration", "[hyper_script][parser]")
 
     const DeclarationStatement &x_declaration = context.require_statement<DeclarationStatement>(0, 0);
     const VariableDeclaration &x_variable = context.require_node<VariableDeclaration>(x_declaration.declaration.get());
-    CHECK(x_variable.identifier == "x");
+    CHECK(x_variable.identifier.value == "x");
     CHECK(x_variable.type == nullptr);
     context.require_integer_literal(*x_variable.initializer, 10);
 
     const DeclarationStatement &y_declaration = context.require_statement<DeclarationStatement>(0, 1);
     const VariableDeclaration &y_variable = context.require_node<VariableDeclaration>(y_declaration.declaration.get());
-    CHECK(y_variable.identifier == "y");
+    CHECK(y_variable.identifier.value == "y");
     context.require_type_expression(*y_variable.type, "i32");
     context.require_integer_literal(*y_variable.initializer, 20);
 
     const DeclarationStatement &z_declaration = context.require_statement<DeclarationStatement>(0, 2);
     const VariableDeclaration &z_variable = context.require_node<VariableDeclaration>(z_declaration.declaration.get());
-    CHECK(z_variable.identifier == "z");
+    CHECK(z_variable.identifier.value == "z");
     context.require_type_expression(*z_variable.type, "Foo");
     context.require_integer_literal(*z_variable.initializer, 30);
 }
@@ -172,12 +172,12 @@ TEST_CASE("Parser: Call expression", "[hyper_script][parser]")
     context.require_parse_success();
 
     const CallExpression &call = context.require_node<CallExpression>(context.require_expression());
-    CHECK(call.identifier == "foo");
+    CHECK(call.identifier.value == "foo");
     context.require_child_kinds(call.arguments, { AstNodeKind::LiteralExpression, AstNodeKind::CallExpression });
     context.require_integer_literal(*call.arguments[0], 1);
 
     const CallExpression &inner = context.require_node<CallExpression>(call.arguments[1].get());
-    CHECK(inner.identifier == "bar");
+    CHECK(inner.identifier.value == "bar");
     CHECK(inner.arguments.empty());
 }
 
@@ -191,7 +191,7 @@ TEST_CASE("Parser: Assign statement", "[hyper_script][parser]")
     context.require_parse_success();
 
     const AssignStatement &assign = context.require_statement<AssignStatement>();
-    CHECK(assign.identifier == "x");
+    CHECK(assign.identifier.value == "x");
     context.require_variable_expression(*assign.value, "y");
 }
 

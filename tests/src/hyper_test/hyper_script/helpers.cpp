@@ -140,13 +140,13 @@ void TestContext::require_integer_literal(const Expression &expression, const u3
 void TestContext::require_type_expression(const Expression &expression, std::string_view expected) const
 {
     const TypeExpression &type = require_node<TypeExpression>(expression);
-    CHECK(type.identifier == expected);
+    CHECK(type.identifier.value == expected);
 }
 
 void TestContext::require_variable_expression(const Expression &expression, const std::string_view expected) const
 {
     const VariableExpression &variable = require_node<VariableExpression>(expression);
-    CHECK(variable.identifier == expected);
+    CHECK(variable.identifier.value == expected);
 }
 
 void TestContext::require_errors() const { REQUIRE(m_diagnostic_engine.has_errors()); }

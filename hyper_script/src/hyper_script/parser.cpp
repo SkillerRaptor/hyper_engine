@@ -28,11 +28,12 @@ std::unique_ptr<Declaration> Parser::parse_declaration()
 
 std::unique_ptr<Declaration> Parser::parse_function_declaration()
 {
-    if (!consume(TokenKind::Def)) {
+    const std::optional<Token> start_token = consume(TokenKind::Def);
+    if (!start_token) {
         return nullptr;
     }
 
-    const std::optional<std::string_view> identifier = parse_identifier();
+    const std::optional<Identifier> identifier = parse_identifier();
     if (!identifier) {
         return nullptr;
     }
@@ -41,10 +42,10 @@ std::unique_ptr<Declaration> Parser::parse_function_declaration()
         return nullptr;
     }
 
-    std::vector<std::pair<std::string_view, std::unique_ptr<Expression>>> parameters;
+    std::vector<Parameter> parameters;
     if (!match(TokenKind::RightParenthesis)) {
         while (true) {
-            std::optional<std::string_view> parameter_identifier = parse_identifier();
+            std::optional<Identifier> parameter_identifier = parse_identifier();
             if (!parameter_identifier) {
                 return nullptr;
             }
@@ -58,7 +59,11 @@ std::unique_ptr<Declaration> Parser::parse_function_declaration()
                 return nullptr;
             }
 
-            parameters.push_back(std::make_pair(parameter_identifier.value(), std::move(parameter_type)));
+            parameters.emplace_back(
+                Parameter {
+                    .identifier = parameter_identifier.value(),
+                    .type = std::move(parameter_type),
+                });
 
             if (!match(TokenKind::Comma)) {
                 break;
@@ -88,7 +93,12 @@ std::unique_ptr<Declaration> Parser::parse_function_declaration()
     }
 
     return std::make_unique<FunctionDeclaration>(
-        *identifier,
+        Span {
+            .source_id = start_token->span.source_id,
+            .start_offset = start_token->span.start_offset,
+            .end_offset = body->span.end_offset,
+        },
+        identifier.value(),
         std::move(parameters),
         std::move(return_type),
         std::move(body));
@@ -112,16 +122,28 @@ std::unique_ptr<Declaration> Parser::parse_translation_unit_declaration()
         }
     }
 
-    return std::make_unique<TranslationUnitDeclaration>(std::move(declarations));
+    const usize start_offset
+        = declarations.empty() ? m_tokens.back().span.start_offset : declarations.front()->span.start_offset;
+    const usize end_offset
+        = declarations.empty() ? m_tokens.back().span.end_offset : declarations.back()->span.end_offset;
+
+    return std::make_unique<TranslationUnitDeclaration>(
+        Span {
+            .source_id = m_tokens.back().span.source_id,
+            .start_offset = start_offset,
+            .end_offset = end_offset,
+        },
+        std::move(declarations));
 }
 
 std::unique_ptr<Declaration> Parser::parse_variable_declaration()
 {
-    if (!consume(TokenKind::Let)) {
+    const std::optional<Token> start_token = consume(TokenKind::Let);
+    if (!start_token) {
         return nullptr;
     }
 
-    const std::optional<std::string_view> identifier = parse_identifier();
+    const std::optional<Identifier> identifier = parse_identifier();
     if (!identifier) {
         return nullptr;
     }
@@ -145,11 +167,20 @@ std::unique_ptr<Declaration> Parser::parse_variable_declaration()
         return nullptr;
     }
 
-    if (!consume(TokenKind::Semicolon)) {
+    const std::optional<Token> end_token = consume(TokenKind::Semicolon);
+    if (!end_token) {
         return nullptr;
     }
 
-    return std::make_unique<VariableDeclaration>(*identifier, std::move(type), std::move(initializer));
+    return std::make_unique<VariableDeclaration>(
+        Span {
+            .source_id = start_token->span.source_id,
+            .start_offset = start_token->span.start_offset,
+            .end_offset = end_token->span.end_offset,
+        },
+        identifier.value(),
+        std::move(type),
+        std::move(initializer));
 }
 
 std::unique_ptr<Expression> Parser::parse_primary_expression()
@@ -238,7 +269,15 @@ std::unique_ptr<Expression> Parser::parse_binary_expression(const u8 precedence)
             return nullptr;
         }
 
-        left = std::make_unique<BinaryExpression>(operation.value(), std::move(left), std::move(right));
+        left = std::make_unique<BinaryExpression>(
+            Span {
+                .source_id = left->span.source_id,
+                .start_offset = left->span.start_offset,
+                .end_offset = right->span.end_offset,
+            },
+            operation.value(),
+            std::move(left),
+            std::move(right));
     }
 
     return left;
@@ -246,7 +285,7 @@ std::unique_ptr<Expression> Parser::parse_binary_expression(const u8 precedence)
 
 std::unique_ptr<Expression> Parser::parse_call_expression()
 {
-    const std::optional<std::string_view> identifier = parse_identifier();
+    const std::optional<Identifier> identifier = parse_identifier();
     if (!identifier) {
         return nullptr;
     }
@@ -274,33 +313,41 @@ std::unique_ptr<Expression> Parser::parse_call_expression()
         }
     }
 
-    if (!consume(TokenKind::RightParenthesis)) {
+    const std::optional<Token> end_token = consume(TokenKind::RightParenthesis);
+    if (!end_token) {
         return nullptr;
     }
 
-    return std::make_unique<CallExpression>(*identifier, std::move(arguments));
+    return std::make_unique<CallExpression>(
+        Span {
+            .source_id = identifier->span.source_id,
+            .start_offset = identifier->span.start_offset,
+            .end_offset = end_token->span.end_offset,
+        },
+        identifier.value(),
+        std::move(arguments));
 }
 
 std::unique_ptr<Expression> Parser::parse_type_expression()
 {
-    const std::optional<std::string_view> identifier = parse_identifier();
+    const std::optional<Identifier> identifier = parse_identifier();
     if (!identifier) {
         return nullptr;
     }
 
     // TODO: Add generics
 
-    return std::make_unique<TypeExpression>(*identifier);
+    return std::make_unique<TypeExpression>(identifier.value());
 }
 
 std::unique_ptr<Expression> Parser::parse_variable_expression()
 {
-    const std::optional<std::string_view> identifier = parse_identifier();
+    const std::optional<Identifier> identifier = parse_identifier();
     if (!identifier) {
         return nullptr;
     }
 
-    return std::make_unique<VariableExpression>(*identifier);
+    return std::make_unique<VariableExpression>(identifier.value());
 }
 
 std::unique_ptr<Literal> Parser::parse_boolean_literal()
@@ -324,7 +371,7 @@ std::unique_ptr<Literal> Parser::parse_boolean_literal()
         HE_UNREACHABLE();
     }
 
-    return std::make_unique<BooleanLiteral>(value);
+    return std::make_unique<BooleanLiteral>(token->span, value);
 }
 
 std::unique_ptr<Literal> Parser::parse_integer_literal()
@@ -352,7 +399,7 @@ std::unique_ptr<Literal> Parser::parse_integer_literal()
         return nullptr;
     }
 
-    return std::make_unique<IntegerLiteral>(value);
+    return std::make_unique<IntegerLiteral>(token->span, value);
 }
 
 std::unique_ptr<Statement> Parser::parse_statement()
@@ -405,7 +452,7 @@ std::unique_ptr<Statement> Parser::parse_statement()
 
 std::unique_ptr<Statement> Parser::parse_assign_statement()
 {
-    const std::optional<std::string_view> identifier = parse_identifier();
+    const std::optional<Identifier> identifier = parse_identifier();
     if (!identifier) {
         return nullptr;
     }
@@ -419,16 +466,25 @@ std::unique_ptr<Statement> Parser::parse_assign_statement()
         return nullptr;
     }
 
-    if (!consume(TokenKind::Semicolon)) {
+    const std::optional<Token> end_token = consume(TokenKind::Semicolon);
+    if (!end_token) {
         return nullptr;
     }
 
-    return std::make_unique<AssignStatement>(*identifier, std::move(value));
+    return std::make_unique<AssignStatement>(
+        Span {
+            .source_id = identifier->span.source_id,
+            .start_offset = identifier->span.start_offset,
+            .end_offset = end_token->span.end_offset,
+        },
+        identifier.value(),
+        std::move(value));
 }
 
 std::unique_ptr<Statement> Parser::parse_compound_statement()
 {
-    if (!consume(TokenKind::LeftBrace)) {
+    const std::optional<Token> start_token = consume(TokenKind::LeftBrace);
+    if (!start_token) {
         return nullptr;
     }
 
@@ -447,16 +503,24 @@ std::unique_ptr<Statement> Parser::parse_compound_statement()
         }
     }
 
-    if (!consume(TokenKind::RightBrace)) {
+    const std::optional<Token> end_token = consume(TokenKind::RightBrace);
+    if (!end_token) {
         return nullptr;
     }
 
-    return std::make_unique<CompoundStatement>(std::move(statements));
+    return std::make_unique<CompoundStatement>(
+        Span {
+            .source_id = start_token->span.source_id,
+            .start_offset = start_token->span.start_offset,
+            .end_offset = end_token->span.end_offset,
+        },
+        std::move(statements));
 }
 
 std::unique_ptr<Statement> Parser::parse_if_statement()
 {
-    if (!consume(TokenKind::If)) {
+    const std::optional<Token> start_token = consume(TokenKind::If);
+    if (!start_token) {
         return nullptr;
     }
 
@@ -488,12 +552,21 @@ std::unique_ptr<Statement> Parser::parse_if_statement()
         }
     }
 
-    return std::make_unique<IfStatement>(std::move(condition), std::move(then_body), std::move(else_body));
+    return std::make_unique<IfStatement>(
+        Span {
+            .source_id = start_token->span.source_id,
+            .start_offset = start_token->span.start_offset,
+            .end_offset = (else_body != nullptr ? else_body : then_body)->span.end_offset,
+        },
+        std::move(condition),
+        std::move(then_body),
+        std::move(else_body));
 }
 
 std::unique_ptr<Statement> Parser::parse_return_statement()
 {
-    if (!consume(TokenKind::Return)) {
+    const std::optional<Token> start_token = consume(TokenKind::Return);
+    if (!start_token) {
         return nullptr;
     }
 
@@ -505,16 +578,24 @@ std::unique_ptr<Statement> Parser::parse_return_statement()
         }
     }
 
-    if (!consume(TokenKind::Semicolon)) {
+    const std::optional<Token> end_token = consume(TokenKind::Semicolon);
+    if (!end_token) {
         return nullptr;
     }
 
-    return std::make_unique<ReturnStatement>(std::move(value));
+    return std::make_unique<ReturnStatement>(
+        Span {
+            .source_id = start_token->span.source_id,
+            .start_offset = start_token->span.start_offset,
+            .end_offset = end_token->span.end_offset,
+        },
+        std::move(value));
 }
 
 std::unique_ptr<Statement> Parser::parse_while_statement()
 {
-    if (!consume(TokenKind::While)) {
+    const std::optional<Token> start_token = consume(TokenKind::While);
+    if (!start_token) {
         return nullptr;
     }
 
@@ -536,17 +617,27 @@ std::unique_ptr<Statement> Parser::parse_while_statement()
         return nullptr;
     }
 
-    return std::make_unique<WhileStatement>(std::move(condition), std::move(body));
+    return std::make_unique<WhileStatement>(
+        Span {
+            .source_id = start_token->span.source_id,
+            .start_offset = start_token->span.start_offset,
+            .end_offset = body->span.end_offset,
+        },
+        std::move(condition),
+        std::move(body));
 }
 
-std::optional<std::string_view> Parser::parse_identifier()
+std::optional<Identifier> Parser::parse_identifier()
 {
     const std::optional<Token> identifier = consume(TokenKind::Identifier);
     if (!identifier) {
         return std::nullopt;
     }
 
-    return identifier->lexeme;
+    return Identifier {
+        .value = identifier->lexeme,
+        .span = identifier->span,
+    };
 }
 
 void Parser::synchronize_declaration()

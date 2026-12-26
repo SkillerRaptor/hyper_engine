@@ -51,7 +51,7 @@ private:
     std::unique_ptr<Statement> parse_return_statement();
     std::unique_ptr<Statement> parse_while_statement();
 
-    std::optional<std::string_view> parse_identifier();
+    std::optional<Identifier> parse_identifier();
 
     void synchronize_declaration();
     void synchronize_statement();

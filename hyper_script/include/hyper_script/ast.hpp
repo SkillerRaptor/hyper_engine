@@ -13,6 +13,8 @@
 #include <hyper_core/assertion.hpp>
 #include <hyper_core/types.hpp>
 
+#include "hyper_script/diagnostics.hpp"
+
 namespace he::script {
 
 enum struct AstNodeKind : u8 {
@@ -42,9 +44,11 @@ enum struct AstNodeKind : u8 {
 
 struct AstNode {
     AstNodeKind kind = AstNodeKind::Unknown;
+    Span span;
 
-    explicit AstNode(const AstNodeKind kind)
+    explicit AstNode(const AstNodeKind kind, const Span &span)
         : kind(kind)
+        , span(span)
     {
     }
 
@@ -52,45 +56,56 @@ struct AstNode {
 };
 
 struct Declaration : AstNode {
-    explicit Declaration(const AstNodeKind kind)
-        : AstNode(kind)
+    explicit Declaration(const AstNodeKind kind, const Span &span)
+        : AstNode(kind, span)
     {
     }
 };
 
 struct Expression : AstNode {
-    explicit Expression(const AstNodeKind kind)
-        : AstNode(kind)
+    explicit Expression(const AstNodeKind kind, const Span &span)
+        : AstNode(kind, span)
     {
     }
 };
 
 struct Literal : AstNode {
-    explicit Literal(const AstNodeKind kind)
-        : AstNode(kind)
+    explicit Literal(const AstNodeKind kind, const Span &span)
+        : AstNode(kind, span)
     {
     }
 };
 
 struct Statement : AstNode {
-    explicit Statement(const AstNodeKind kind)
-        : AstNode(kind)
+    explicit Statement(const AstNodeKind kind, const Span &span)
+        : AstNode(kind, span)
     {
     }
 };
 
+struct Identifier {
+    std::string_view value;
+    Span span;
+};
+
+struct Parameter {
+    Identifier identifier;
+    std::unique_ptr<Expression> type;
+};
+
 struct FunctionDeclaration : Declaration {
-    std::string_view identifier;
-    std::vector<std::pair<std::string_view, std::unique_ptr<Expression>>> parameters;
+    Identifier identifier;
+    std::vector<Parameter> parameters;
     std::unique_ptr<Expression> return_type;
     std::unique_ptr<Statement> body;
 
     explicit FunctionDeclaration(
-        const std::string_view identifier,
-        std::vector<std::pair<std::string_view, std::unique_ptr<Expression>>> parameters,
+        const Span &span,
+        const Identifier &identifier,
+        std::vector<Parameter> parameters,
         std::unique_ptr<Expression> return_type,
         std::unique_ptr<Statement> body)
-        : Declaration(AstNodeKind::FunctionDeclaration)
+        : Declaration(AstNodeKind::FunctionDeclaration, span)
         , identifier(identifier)
         , parameters(std::move(parameters))
         , return_type(std::move(return_type))
@@ -103,26 +118,28 @@ struct FunctionDeclaration : Declaration {
 struct TranslationUnitDeclaration : Declaration {
     std::vector<std::unique_ptr<Declaration>> declarations;
 
-    explicit TranslationUnitDeclaration(std::vector<std::unique_ptr<Declaration>> declarations)
-        : Declaration(AstNodeKind::TranslationUnitDeclaration)
+    explicit TranslationUnitDeclaration(const Span &span, std::vector<std::unique_ptr<Declaration>> declarations)
+        : Declaration(AstNodeKind::TranslationUnitDeclaration, span)
         , declarations(std::move(declarations))
     {
     }
 };
 
 struct VariableDeclaration : Declaration {
-    std::string_view identifier;
+    Identifier identifier;
     std::unique_ptr<Expression> type;
     std::unique_ptr<Expression> initializer;
 
     explicit VariableDeclaration(
-        const std::string_view identifier, std::unique_ptr<Expression> type, std::unique_ptr<Expression> initializer)
-        : Declaration(AstNodeKind::VariableDeclaration)
+        const Span &span,
+        const Identifier &identifier,
+        std::unique_ptr<Expression> type,
+        std::unique_ptr<Expression> initializer)
+        : Declaration(AstNodeKind::VariableDeclaration, span)
         , identifier(identifier)
         , type(std::move(type))
         , initializer(std::move(initializer))
     {
-        HE_ASSERT(!this->identifier.empty());
         HE_ASSERT(this->initializer != nullptr);
     }
 };
@@ -146,8 +163,11 @@ struct BinaryExpression final : Expression {
     std::unique_ptr<Expression> right;
 
     BinaryExpression(
-        const BinaryOperation operation, std::unique_ptr<Expression> left, std::unique_ptr<Expression> right)
-        : Expression(AstNodeKind::BinaryExpression)
+        const Span &span,
+        const BinaryOperation operation,
+        std::unique_ptr<Expression> left,
+        std::unique_ptr<Expression> right)
+        : Expression(AstNodeKind::BinaryExpression, span)
         , operation(operation)
         , left(std::move(left))
         , right(std::move(right))
@@ -158,15 +178,14 @@ struct BinaryExpression final : Expression {
 };
 
 struct CallExpression : Expression {
-    std::string_view identifier;
+    Identifier identifier;
     std::vector<std::unique_ptr<Expression>> arguments;
 
-    CallExpression(const std::string_view identifier, std::vector<std::unique_ptr<Expression>> arguments)
-        : Expression(AstNodeKind::CallExpression)
+    CallExpression(const Span &span, const Identifier &identifier, std::vector<std::unique_ptr<Expression>> arguments)
+        : Expression(AstNodeKind::CallExpression, span)
         , identifier(identifier)
         , arguments(std::move(arguments))
     {
-        HE_ASSERT(!this->identifier.empty());
     }
 };
 
@@ -174,7 +193,7 @@ struct LiteralExpression : Expression {
     std::unique_ptr<Literal> literal;
 
     explicit LiteralExpression(std::unique_ptr<Literal> literal)
-        : Expression(AstNodeKind::LiteralExpression)
+        : Expression(AstNodeKind::LiteralExpression, literal->span)
         , literal(std::move(literal))
     {
         HE_ASSERT(this->literal != nullptr);
@@ -182,32 +201,30 @@ struct LiteralExpression : Expression {
 };
 
 struct TypeExpression : Expression {
-    std::string_view identifier;
+    Identifier identifier;
 
-    explicit TypeExpression(const std::string_view identifier)
-        : Expression(AstNodeKind::TypeExpression)
+    explicit TypeExpression(const Identifier &identifier)
+        : Expression(AstNodeKind::TypeExpression, identifier.span)
         , identifier(identifier)
     {
-        HE_ASSERT(!this->identifier.empty());
     }
 };
 
 struct VariableExpression : Expression {
-    std::string_view identifier;
+    Identifier identifier;
 
-    explicit VariableExpression(const std::string_view identifier)
-        : Expression(AstNodeKind::VariableExpression)
+    explicit VariableExpression(const Identifier &identifier)
+        : Expression(AstNodeKind::VariableExpression, identifier.span)
         , identifier(identifier)
     {
-        HE_ASSERT(!this->identifier.empty());
     }
 };
 
 struct BooleanLiteral : Literal {
     bool value;
 
-    explicit BooleanLiteral(const bool value)
-        : Literal(AstNodeKind::BooleanLiteral)
+    explicit BooleanLiteral(const Span &span, const bool value)
+        : Literal(AstNodeKind::BooleanLiteral, span)
         , value(value)
     {
     }
@@ -216,23 +233,22 @@ struct BooleanLiteral : Literal {
 struct IntegerLiteral : Literal {
     u32 value;
 
-    explicit IntegerLiteral(const u32 value)
-        : Literal(AstNodeKind::IntegerLiteral)
+    explicit IntegerLiteral(const Span &span, const u32 value)
+        : Literal(AstNodeKind::IntegerLiteral, span)
         , value(value)
     {
     }
 };
 
 struct AssignStatement : Statement {
-    std::string_view identifier;
+    Identifier identifier;
     std::unique_ptr<Expression> value;
 
-    explicit AssignStatement(const std::string_view identifier, std::unique_ptr<Expression> value)
-        : Statement(AstNodeKind::AssignStatement)
+    explicit AssignStatement(const Span &span, const Identifier &identifier, std::unique_ptr<Expression> value)
+        : Statement(AstNodeKind::AssignStatement, span)
         , identifier(identifier)
         , value(std::move(value))
     {
-        HE_ASSERT(!this->identifier.empty());
         HE_ASSERT(this->value != nullptr);
     }
 };
@@ -240,8 +256,8 @@ struct AssignStatement : Statement {
 struct CompoundStatement : Statement {
     std::vector<std::unique_ptr<Statement>> statements;
 
-    explicit CompoundStatement(std::vector<std::unique_ptr<Statement>> statements)
-        : Statement(AstNodeKind::CompoundStatement)
+    explicit CompoundStatement(const Span &span, std::vector<std::unique_ptr<Statement>> statements)
+        : Statement(AstNodeKind::CompoundStatement, span)
         , statements(std::move(statements))
     {
     }
@@ -251,7 +267,7 @@ struct DeclarationStatement : Statement {
     std::unique_ptr<Declaration> declaration;
 
     explicit DeclarationStatement(std::unique_ptr<Declaration> declaration)
-        : Statement(AstNodeKind::DeclarationStatement)
+        : Statement(AstNodeKind::DeclarationStatement, declaration->span)
         , declaration(std::move(declaration))
     {
         HE_ASSERT(this->declaration != nullptr);
@@ -262,7 +278,7 @@ struct ExpressionStatement : Statement {
     std::unique_ptr<Expression> expression;
 
     explicit ExpressionStatement(std::unique_ptr<Expression> expression)
-        : Statement(AstNodeKind::ExpressionStatement)
+        : Statement(AstNodeKind::ExpressionStatement, expression->span)
         , expression(std::move(expression))
     {
         HE_ASSERT(this->expression != nullptr);
@@ -275,10 +291,11 @@ struct IfStatement : Statement {
     std::unique_ptr<Statement> else_body;
 
     explicit IfStatement(
+        const Span &span,
         std::unique_ptr<Expression> condition,
         std::unique_ptr<Statement> then_body,
         std::unique_ptr<Statement> else_body)
-        : Statement(AstNodeKind::IfStatement)
+        : Statement(AstNodeKind::IfStatement, span)
         , condition(std::move(condition))
         , then_body(std::move(then_body))
         , else_body(std::move(else_body))
@@ -291,8 +308,8 @@ struct IfStatement : Statement {
 struct ReturnStatement : Statement {
     std::unique_ptr<Expression> value;
 
-    explicit ReturnStatement(std::unique_ptr<Expression> value)
-        : Statement(AstNodeKind::ReturnStatement)
+    explicit ReturnStatement(const Span &span, std::unique_ptr<Expression> value)
+        : Statement(AstNodeKind::ReturnStatement, span)
         , value(std::move(value))
     {
     }
@@ -302,8 +319,8 @@ struct WhileStatement : Statement {
     std::unique_ptr<Expression> condition;
     std::unique_ptr<Statement> body;
 
-    explicit WhileStatement(std::unique_ptr<Expression> condition, std::unique_ptr<Statement> body)
-        : Statement(AstNodeKind::WhileStatement)
+    explicit WhileStatement(const Span &span, std::unique_ptr<Expression> condition, std::unique_ptr<Statement> body)
+        : Statement(AstNodeKind::WhileStatement, span)
         , condition(std::move(condition))
         , body(std::move(body))
     {

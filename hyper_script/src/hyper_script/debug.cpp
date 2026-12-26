@@ -120,7 +120,7 @@ static void dump_node(const AstNode &node, const std::string &prefix, const bool
     switch (node.kind) {
     case AstNodeKind::FunctionDeclaration: {
         const FunctionDeclaration &declaration = static_cast<const FunctionDeclaration &>(node);
-        HE_INFO("{}{}FunctionDeclaration {{ identifier: {} }}", prefix, connector, declaration.identifier);
+        HE_INFO("{}{}FunctionDeclaration {{ identifier: {} }}", prefix, connector, declaration.identifier.value);
         dump_node(*declaration.body, child_prefix, true);
         break;
     }
@@ -138,7 +138,7 @@ static void dump_node(const AstNode &node, const std::string &prefix, const bool
     }
     case AstNodeKind::VariableDeclaration: {
         const VariableDeclaration &declaration = static_cast<const VariableDeclaration &>(node);
-        HE_INFO("{}{}VariableDeclaration {{ identifier: {} }}", prefix, connector, declaration.identifier);
+        HE_INFO("{}{}VariableDeclaration {{ identifier: {} }}", prefix, connector, declaration.identifier.value);
         dump_node(*declaration.initializer, child_prefix, true);
         break;
     }
@@ -177,7 +177,7 @@ static void dump_node(const AstNode &node, const std::string &prefix, const bool
     }
     case AstNodeKind::CallExpression: {
         const CallExpression &expression = static_cast<const CallExpression &>(node);
-        HE_INFO("{}{}CallExpression {{ identifier: {} }}", prefix, connector, expression.identifier);
+        HE_INFO("{}{}CallExpression {{ identifier: {} }}", prefix, connector, expression.identifier.value);
         if (expression.arguments.empty()) {
             break;
         }
@@ -195,7 +195,7 @@ static void dump_node(const AstNode &node, const std::string &prefix, const bool
     }
     case AstNodeKind::VariableExpression: {
         const VariableExpression &expression = static_cast<const VariableExpression &>(node);
-        HE_INFO("{}{}VariableExpression {{ identifier: {} }}", prefix, connector, expression.identifier);
+        HE_INFO("{}{}VariableExpression {{ identifier: {} }}", prefix, connector, expression.identifier.value);
         break;
     }
     case AstNodeKind::IntegerLiteral: {
@@ -205,7 +205,7 @@ static void dump_node(const AstNode &node, const std::string &prefix, const bool
     }
     case AstNodeKind::AssignStatement: {
         const AssignStatement &statement = static_cast<const AssignStatement &>(node);
-        HE_INFO("{}{}AssignStatement {{ identifier: {} }}", prefix, connector, statement.identifier);
+        HE_INFO("{}{}AssignStatement {{ identifier: {} }}", prefix, connector, statement.identifier.value);
         dump_node(*statement.value, child_prefix, true);
         break;
     }
