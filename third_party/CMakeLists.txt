@@ -17,7 +17,9 @@ CPMAddPackage(
         "CATCH_INSTALL_DOCS OFF"
         "CATCH_INSTALL_EXTRAS ON"
         "CATCH_DEVELOPMENT_BUILD OFF"
-        "CATCH_ENABLE_REPRODUCIBLE_BUILD ON")
+        "CATCH_ENABLE_REPRODUCIBLE_BUILD ON"
+        "CATCH_CONFIG_DISABLE_EXCEPTIONS ON"
+        "CATCH_CONFIG_FAST_COMPILE ON")
 
 #-------------------------------------------------------------------------------------------
 # DirectXShaderCompiler
