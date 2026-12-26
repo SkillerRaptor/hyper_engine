@@ -27,7 +27,7 @@ TEST_CASE("Parser: Function declarations", "[hyper_script][parser]")
         def bar(one: i32) {
         }
 
-        def baz(one: i64, two: Foo) {
+        def baz(one: i64, two: Foo) -> i32 {
         }
     )");
     context.require_parse_success();
@@ -55,6 +55,7 @@ TEST_CASE("Parser: Function declarations", "[hyper_script][parser]")
     context.require_type_expression(*context.require_function(2).parameters[0].second, "i64");
     CHECK(context.require_function(2).parameters[1].first == "two");
     context.require_type_expression(*context.require_function(2).parameters[1].second, "Foo");
+    context.require_type_expression(*context.require_function(2).return_type, "i32");
 }
 
 TEST_CASE("Parser: Variable declaration", "[hyper_script][parser]")
@@ -68,19 +69,19 @@ TEST_CASE("Parser: Variable declaration", "[hyper_script][parser]")
     )");
     context.require_parse_success();
 
-    const DeclarationStatement &x_declaration = context.require_statement<DeclarationStatement>(0);
+    const DeclarationStatement &x_declaration = context.require_statement<DeclarationStatement>(0, 0);
     const VariableDeclaration &x_variable = context.require_node<VariableDeclaration>(x_declaration.declaration.get());
     CHECK(x_variable.identifier == "x");
     CHECK(x_variable.type == nullptr);
     context.require_integer_literal(*x_variable.initializer, 10);
 
-    const DeclarationStatement &y_declaration = context.require_statement<DeclarationStatement>(1);
+    const DeclarationStatement &y_declaration = context.require_statement<DeclarationStatement>(0, 1);
     const VariableDeclaration &y_variable = context.require_node<VariableDeclaration>(y_declaration.declaration.get());
     CHECK(y_variable.identifier == "y");
     context.require_type_expression(*y_variable.type, "i32");
     context.require_integer_literal(*y_variable.initializer, 20);
 
-    const DeclarationStatement &z_declaration = context.require_statement<DeclarationStatement>(2);
+    const DeclarationStatement &z_declaration = context.require_statement<DeclarationStatement>(0, 2);
     const VariableDeclaration &z_variable = context.require_node<VariableDeclaration>(z_declaration.declaration.get());
     CHECK(z_variable.identifier == "z");
     context.require_type_expression(*z_variable.type, "Foo");
@@ -227,6 +228,45 @@ TEST_CASE("Parser: If-else statement", "[hyper_script][parser]")
     (void) context.require_node<CompoundStatement>(statement.else_body.get());
 }
 
+TEST_CASE("Parser: Return statement", "[hyper_script][parser]")
+{
+    TestContext context(R"(
+        def foo() {
+            return;
+        }
+
+        def bar() -> i32 {
+            return 0;
+        }
+
+        def baz() -> i32 {
+            let x = 1;
+            return x;
+        }
+    )");
+    context.require_parse_success();
+
+    const TranslationUnitDeclaration &translation_unit = context.require_unit();
+    context.require_child_kinds(
+        translation_unit.declarations,
+        {
+            AstNodeKind::FunctionDeclaration,
+            AstNodeKind::FunctionDeclaration,
+            AstNodeKind::FunctionDeclaration,
+        });
+
+    const ReturnStatement &foo_return = context.require_statement<ReturnStatement>(0, 0);
+    CHECK(foo_return.value == nullptr);
+
+    const ReturnStatement &bar_return = context.require_statement<ReturnStatement>(1, 0);
+    CHECK(bar_return.value != nullptr);
+    CHECK(bar_return.value->kind == AstNodeKind::LiteralExpression);
+
+    const ReturnStatement &baz_return = context.require_statement<ReturnStatement>(2, 1);
+    CHECK(baz_return.value != nullptr);
+    CHECK(baz_return.value->kind == AstNodeKind::VariableExpression);
+}
+
 TEST_CASE("Parser: While statement", "[hyper_script][parser]")
 {
     TestContext context(R"(
@@ -243,6 +283,52 @@ TEST_CASE("Parser: While statement", "[hyper_script][parser]")
 
     const CompoundStatement &body = context.require_node<CompoundStatement>(statement.body.get());
     context.require_child_kinds(body.statements, { AstNodeKind::AssignStatement });
+}
+
+TEST_CASE("Parser: Boolean literal", "[hyper_script][parser]")
+{
+    TestContext context(R"(
+        def main() {
+            let x = true;
+        }
+    )");
+    context.require_parse_success();
+
+    // TODO: Add helpers
+    const DeclarationStatement &statement = context.require_statement<DeclarationStatement>();
+    CHECK(statement.declaration->kind == AstNodeKind::VariableDeclaration);
+
+    const VariableDeclaration &declaration = static_cast<const VariableDeclaration &>(*statement.declaration);
+    CHECK(declaration.initializer->kind == AstNodeKind::LiteralExpression);
+
+    const LiteralExpression &expression = static_cast<const LiteralExpression &>(*declaration.initializer);
+    CHECK(expression.literal->kind == AstNodeKind::BooleanLiteral);
+
+    const BooleanLiteral &boolean_literal = static_cast<const BooleanLiteral &>(*expression.literal);
+    CHECK(boolean_literal.value == true);
+}
+
+TEST_CASE("Parser: Integer literal", "[hyper_script][parser]")
+{
+    TestContext context(R"(
+        def main() {
+            let x = 1;
+        }
+    )");
+    context.require_parse_success();
+
+    // TODO: Add helpers
+    const DeclarationStatement &statement = context.require_statement<DeclarationStatement>();
+    CHECK(statement.declaration->kind == AstNodeKind::VariableDeclaration);
+
+    const VariableDeclaration &declaration = static_cast<const VariableDeclaration &>(*statement.declaration);
+    CHECK(declaration.initializer->kind == AstNodeKind::LiteralExpression);
+
+    const LiteralExpression &expression = static_cast<const LiteralExpression &>(*declaration.initializer);
+    CHECK(expression.literal->kind == AstNodeKind::IntegerLiteral);
+
+    const IntegerLiteral &integer_literal = static_cast<const IntegerLiteral &>(*expression.literal);
+    CHECK(integer_literal.value == 1);
 }
 
 TEST_CASE("Parser: Integer literal too large", "[hyper_script][lexer]")

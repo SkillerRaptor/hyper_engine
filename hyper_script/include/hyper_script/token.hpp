@@ -19,6 +19,7 @@ enum class TokenKind : u8 {
     RightBrace,
     LeftParenthesis,
     RightParenthesis,
+    RightArrow,
 
     Colon,
     Comma,
@@ -41,8 +42,10 @@ enum class TokenKind : u8 {
     Else,
     If,
     Let,
+    Return,
     While,
 
+    BooleanLiteral,
     IntegerLiteral,
     Identifier,
 

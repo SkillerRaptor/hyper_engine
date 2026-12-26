@@ -28,6 +28,7 @@ enum struct AstNodeKind : u8 {
     TypeExpression,
     VariableExpression,
 
+    BooleanLiteral,
     IntegerLiteral,
 
     AssignStatement,
@@ -35,6 +36,7 @@ enum struct AstNodeKind : u8 {
     DeclarationStatement,
     ExpressionStatement,
     IfStatement,
+    ReturnStatement,
     WhileStatement,
 };
 
@@ -80,15 +82,18 @@ struct Statement : AstNode {
 struct FunctionDeclaration : Declaration {
     std::string_view identifier;
     std::vector<std::pair<std::string_view, std::unique_ptr<Expression>>> parameters;
+    std::unique_ptr<Expression> return_type;
     std::unique_ptr<Statement> body;
 
     explicit FunctionDeclaration(
         const std::string_view identifier,
         std::vector<std::pair<std::string_view, std::unique_ptr<Expression>>> parameters,
+        std::unique_ptr<Expression> return_type,
         std::unique_ptr<Statement> body)
         : Declaration(AstNodeKind::FunctionDeclaration)
         , identifier(identifier)
         , parameters(std::move(parameters))
+        , return_type(std::move(return_type))
         , body(std::move(body))
     {
         HE_ASSERT(this->body != nullptr);
@@ -198,6 +203,16 @@ struct VariableExpression : Expression {
     }
 };
 
+struct BooleanLiteral : Literal {
+    bool value;
+
+    explicit BooleanLiteral(const bool value)
+        : Literal(AstNodeKind::BooleanLiteral)
+        , value(value)
+    {
+    }
+};
+
 struct IntegerLiteral : Literal {
     u32 value;
 
@@ -270,6 +285,16 @@ struct IfStatement : Statement {
     {
         HE_ASSERT(this->condition != nullptr);
         HE_ASSERT(this->then_body != nullptr);
+    }
+};
+
+struct ReturnStatement : Statement {
+    std::unique_ptr<Expression> value;
+
+    explicit ReturnStatement(std::unique_ptr<Expression> value)
+        : Statement(AstNodeKind::ReturnStatement)
+        , value(std::move(value))
+    {
     }
 };
 

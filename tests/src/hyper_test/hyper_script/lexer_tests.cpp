@@ -12,7 +12,7 @@ namespace he::script::test {
 
 TEST_CASE("Lexer: Punctuation", "[hyper_script][lexer]")
 {
-    TestContext context("{ } ( ) : , ;");
+    TestContext context("{ } ( ) -> : , ;");
     context.lex();
     context.require_no_errors();
     context.require_tokens(
@@ -21,6 +21,7 @@ TEST_CASE("Lexer: Punctuation", "[hyper_script][lexer]")
             { .kind = TokenKind::RightBrace, .lexeme = "}" },
             { .kind = TokenKind::LeftParenthesis, .lexeme = "(" },
             { .kind = TokenKind::RightParenthesis, .lexeme = ")" },
+            { .kind = TokenKind::RightArrow, .lexeme = "->" },
             { .kind = TokenKind::Colon, .lexeme = ":" },
             { .kind = TokenKind::Comma, .lexeme = "," },
             { .kind = TokenKind::Semicolon, .lexeme = ";" },
@@ -51,7 +52,7 @@ TEST_CASE("Lexer: Operators", "[hyper_script][lexer]")
 
 TEST_CASE("Lexer: Keywords", "[hyper_script][lexer]")
 {
-    TestContext context("def else if let while");
+    TestContext context("def else if let return while");
     context.lex();
     context.require_no_errors();
     context.require_tokens(
@@ -60,6 +61,7 @@ TEST_CASE("Lexer: Keywords", "[hyper_script][lexer]")
             { .kind = TokenKind::Else, .lexeme = "else" },
             { .kind = TokenKind::If, .lexeme = "if" },
             { .kind = TokenKind::Let, .lexeme = "let" },
+            { .kind = TokenKind::Return, .lexeme = "return" },
             { .kind = TokenKind::While, .lexeme = "while" },
             { .kind = TokenKind::Eof, .lexeme = "" },
         });
@@ -102,6 +104,19 @@ TEST_CASE("Lexer: Identifiers", "[hyper_script][lexer]")
             { .kind = TokenKind::Identifier, .lexeme = "iff" },
             { .kind = TokenKind::Identifier, .lexeme = "letter" },
             { .kind = TokenKind::Identifier, .lexeme = "Def" },
+            { .kind = TokenKind::Eof, .lexeme = "" },
+        });
+}
+
+TEST_CASE("Lexer: Boolean literals", "[hyper_script][lexer]")
+{
+    TestContext context("false true");
+    context.lex();
+    context.require_no_errors();
+    context.require_tokens(
+        {
+            { .kind = TokenKind::BooleanLiteral, .lexeme = "false" },
+            { .kind = TokenKind::BooleanLiteral, .lexeme = "true" },
             { .kind = TokenKind::Eof, .lexeme = "" },
         });
 }

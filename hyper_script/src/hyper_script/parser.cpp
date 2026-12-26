@@ -72,12 +72,26 @@ std::unique_ptr<Declaration> Parser::parse_function_declaration()
         return nullptr;
     }
 
+    std::unique_ptr<Expression> return_type = nullptr;
+    if (match(TokenKind::RightArrow)) {
+        consume(TokenKind::RightArrow);
+
+        return_type = parse_type_expression();
+        if (!return_type) {
+            return nullptr;
+        }
+    }
+
     std::unique_ptr<Statement> body = parse_compound_statement();
     if (!body) {
         return nullptr;
     }
 
-    return std::make_unique<FunctionDeclaration>(*identifier, std::move(parameters), std::move(body));
+    return std::make_unique<FunctionDeclaration>(
+        *identifier,
+        std::move(parameters),
+        std::move(return_type),
+        std::move(body));
 }
 
 std::unique_ptr<Declaration> Parser::parse_translation_unit_declaration()
@@ -141,6 +155,14 @@ std::unique_ptr<Declaration> Parser::parse_variable_declaration()
 std::unique_ptr<Expression> Parser::parse_primary_expression()
 {
     switch (current_token().kind) {
+    case TokenKind::BooleanLiteral: {
+        std::unique_ptr<Literal> literal = parse_boolean_literal();
+        if (!literal) {
+            return nullptr;
+        }
+
+        return std::make_unique<LiteralExpression>(std::move(literal));
+    }
     case TokenKind::IntegerLiteral: {
         std::unique_ptr<Literal> literal = parse_integer_literal();
         if (!literal) {
@@ -281,6 +303,30 @@ std::unique_ptr<Expression> Parser::parse_variable_expression()
     return std::make_unique<VariableExpression>(*identifier);
 }
 
+std::unique_ptr<Literal> Parser::parse_boolean_literal()
+{
+    const std::optional<Token> token = consume(TokenKind::BooleanLiteral);
+    if (!token) {
+        return nullptr;
+    }
+
+    if (token->lexeme != "true" && token->lexeme != "false") {
+        m_diagnostics.emit_error("invalid boolean literal").with_label(token->span, std::nullopt, LabelStyle::Primary);
+        return nullptr;
+    }
+
+    bool value;
+    if (token->lexeme == "true") {
+        value = true;
+    } else if (token->lexeme == "false") {
+        value = false;
+    } else {
+        HE_UNREACHABLE();
+    }
+
+    return std::make_unique<BooleanLiteral>(value);
+}
+
 std::unique_ptr<Literal> Parser::parse_integer_literal()
 {
     const std::optional<Token> token = consume(TokenKind::IntegerLiteral);
@@ -322,6 +368,8 @@ std::unique_ptr<Statement> Parser::parse_statement()
 
         return std::make_unique<DeclarationStatement>(std::move(declaration));
     }
+    case TokenKind::Return:
+        return parse_return_statement();
     case TokenKind::While:
         return parse_while_statement();
     case TokenKind::Identifier: {
@@ -441,6 +489,27 @@ std::unique_ptr<Statement> Parser::parse_if_statement()
     }
 
     return std::make_unique<IfStatement>(std::move(condition), std::move(then_body), std::move(else_body));
+}
+
+std::unique_ptr<Statement> Parser::parse_return_statement()
+{
+    if (!consume(TokenKind::Return)) {
+        return nullptr;
+    }
+
+    std::unique_ptr<Expression> value = nullptr;
+    if (!match(TokenKind::Semicolon)) {
+        value = parse_binary_expression(0);
+        if (!value) {
+            return nullptr;
+        }
+    }
+
+    if (!consume(TokenKind::Semicolon)) {
+        return nullptr;
+    }
+
+    return std::make_unique<ReturnStatement>(std::move(value));
 }
 
 std::unique_ptr<Statement> Parser::parse_while_statement()

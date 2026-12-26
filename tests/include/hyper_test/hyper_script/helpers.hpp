@@ -90,9 +90,9 @@ public:
     const CompoundStatement &require_body(usize function_index = 0) const;
 
     template <typename T>
-    const T &require_statement(const usize index = 0) const
+    const T &require_statement(const usize function_index = 0, const usize index = 0) const
     {
-        const CompoundStatement &body = require_body();
+        const CompoundStatement &body = require_body(function_index);
         REQUIRE(index < body.statements.size());
         return require_node<T>(body.statements[index].get());
     }

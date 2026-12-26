@@ -80,7 +80,7 @@ Token Lexer::next_token()
     case '+':
         return make_token(TokenKind::Plus);
     case '-':
-        return make_token(TokenKind::Minus);
+        return make_token(match('>') ? TokenKind::RightArrow : TokenKind::Minus);
     case '*':
         return make_token(TokenKind::Star);
     case '/':
@@ -158,6 +158,10 @@ Token Lexer::lex_identifier(const usize start_index)
 
 TokenKind Lexer::get_keyword_kind(const std::string_view identifier)
 {
+    if (identifier == "true" || identifier == "false") {
+        return TokenKind::BooleanLiteral;
+    }
+
     if (identifier == "def") {
         return TokenKind::Def;
     }
@@ -172,6 +176,10 @@ TokenKind Lexer::get_keyword_kind(const std::string_view identifier)
 
     if (identifier == "let") {
         return TokenKind::Let;
+    }
+
+    if (identifier == "return") {
+        return TokenKind::Return;
     }
 
     if (identifier == "while") {

@@ -33,6 +33,8 @@ std::string_view token_kind_to_string(const TokenKind kind)
         return "LeftParenthesis";
     case TokenKind::RightParenthesis:
         return "RightParenthesis";
+    case TokenKind::RightArrow:
+        return "RightArrow";
     case TokenKind::Colon:
         return "Colon";
     case TokenKind::Comma:
@@ -69,8 +71,12 @@ std::string_view token_kind_to_string(const TokenKind kind)
         return "If";
     case TokenKind::Let:
         return "Let";
+    case TokenKind::Return:
+        return "Return";
     case TokenKind::While:
         return "While";
+    case TokenKind::BooleanLiteral:
+        return "BooleanLiteral";
     case TokenKind::IntegerLiteral:
         return "IntegerLiteral";
     case TokenKind::Identifier:
