@@ -10,12 +10,12 @@
 
 #include <hyper_core/assertion.hpp>
 #include <hyper_core/logger.hpp>
-#include <hyper_script/debug.hpp>
-#include <hyper_script/diagnostics.hpp>
-#include <hyper_script/lexer.hpp>
-#include <hyper_script/parser.hpp>
-#include <hyper_script/semantic_analyzer.hpp>
-#include <hyper_script/source_manager.hpp>
+#include <hyper_script/compiler/debug.hpp>
+#include <hyper_script/compiler/diagnostics.hpp>
+#include <hyper_script/compiler/lexer.hpp>
+#include <hyper_script/compiler/parser.hpp>
+#include <hyper_script/compiler/semantic_analyzer.hpp>
+#include <hyper_script/compiler/source_manager.hpp>
 
 namespace he {
 

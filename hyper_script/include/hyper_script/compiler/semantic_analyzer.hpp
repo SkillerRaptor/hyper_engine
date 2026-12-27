@@ -9,11 +9,11 @@
 #include <memory>
 #include <unordered_map>
 
-#include "hyper_script/ast.hpp"
-#include "hyper_script/diagnostics.hpp"
-#include "hyper_script/hir.hpp"
-#include "hyper_script/symbol.hpp"
-#include "hyper_script/type.hpp"
+#include "hyper_script/compiler/ast.hpp"
+#include "hyper_script/compiler/diagnostics.hpp"
+#include "hyper_script/compiler/hir.hpp"
+#include "hyper_script/compiler/symbol.hpp"
+#include "hyper_script/compiler/type.hpp"
 
 namespace he::script {
 

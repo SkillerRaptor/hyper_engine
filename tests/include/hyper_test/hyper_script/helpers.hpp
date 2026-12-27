@@ -11,13 +11,13 @@
 #include <span>
 #include <string>
 
-#include <hyper_script/ast.hpp>
-#include <hyper_script/diagnostics.hpp>
-#include <hyper_script/semantic_analyzer.hpp>
-#include <hyper_script/source_manager.hpp>
-#include <hyper_script/token.hpp>
+#include <catch2/catch_test_macros.hpp>
 
-#include "catch2/catch_test_macros.hpp"
+#include <hyper_script/compiler/ast.hpp>
+#include <hyper_script/compiler/diagnostics.hpp>
+#include <hyper_script/compiler/semantic_analyzer.hpp>
+#include <hyper_script/compiler/source_manager.hpp>
+#include <hyper_script/compiler/token.hpp>
 
 namespace he::script::test {
 

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "hyper_script/semantic_analyzer.hpp"
+#include "hyper_script/compiler/semantic_analyzer.hpp"
 
 #include <hyper_core/logger.hpp>
 

@@ -4,9 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "hyper_script/debug.hpp"
-
-#include <ostream>
+#include "hyper_script/compiler/debug.hpp"
 
 #include <hyper_core/assertion.hpp>
 #include <hyper_core/logger.hpp>

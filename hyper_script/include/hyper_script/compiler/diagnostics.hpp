@@ -13,7 +13,7 @@
 
 #include <hyper_core/types.hpp>
 
-#include "hyper_script/source_manager.hpp"
+#include "hyper_script/compiler/source_manager.hpp"
 
 namespace he::script {
 

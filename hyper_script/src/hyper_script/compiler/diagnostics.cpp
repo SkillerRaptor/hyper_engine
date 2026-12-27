@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "hyper_script/diagnostics.hpp"
+#include "hyper_script/compiler/diagnostics.hpp"
 
 #include <algorithm>
 #include <array>

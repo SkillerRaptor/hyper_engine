@@ -4,12 +4,12 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "hyper_script/source_manager.hpp"
+#include "hyper_script/compiler/source_manager.hpp"
 
 #include <algorithm>
 
-#include "hyper_core/assertion.hpp"
-#include "hyper_core/logger.hpp"
+#include <hyper_core/assertion.hpp>
+#include <hyper_core/logger.hpp>
 
 namespace he::script {
 

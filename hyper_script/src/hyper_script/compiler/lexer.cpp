@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "hyper_script/lexer.hpp"
+#include "hyper_script/compiler/lexer.hpp"
 
 #include <cctype>
 

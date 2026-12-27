@@ -10,9 +10,9 @@
 #include <string>
 #include <string_view>
 
-#include "hyper_script/ast.hpp"
-#include "hyper_script/diagnostics.hpp"
-#include "hyper_script/token.hpp"
+#include "hyper_script/compiler/ast.hpp"
+#include "hyper_script/compiler/diagnostics.hpp"
+#include "hyper_script/compiler/token.hpp"
 
 namespace he::script {
 

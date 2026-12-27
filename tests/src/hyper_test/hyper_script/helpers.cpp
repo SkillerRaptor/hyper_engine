@@ -11,8 +11,8 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <hyper_core/assertion.hpp>
-#include <hyper_script/lexer.hpp>
-#include <hyper_script/parser.hpp>
+#include <hyper_script/compiler/lexer.hpp>
+#include <hyper_script/compiler/parser.hpp>
 
 namespace he::script::test {
 

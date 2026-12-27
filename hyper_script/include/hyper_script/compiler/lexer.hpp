@@ -10,9 +10,9 @@
 #include <string_view>
 #include <vector>
 
-#include "hyper_script/diagnostics.hpp"
-#include "hyper_script/source_manager.hpp"
-#include "hyper_script/token.hpp"
+#include "hyper_script/compiler/diagnostics.hpp"
+#include "hyper_script/compiler/source_manager.hpp"
+#include "hyper_script/compiler/token.hpp"
 
 namespace he::script {
 

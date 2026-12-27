@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "hyper_script/parser.hpp"
+#include "hyper_script/compiler/parser.hpp"
 
 #include <hyper_core/assertion.hpp>
 

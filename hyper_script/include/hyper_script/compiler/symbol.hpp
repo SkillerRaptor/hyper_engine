@@ -11,8 +11,8 @@
 
 #include <hyper_core/types.hpp>
 
-#include "hyper_script/ast.hpp"
-#include "hyper_script/type.hpp"
+#include "hyper_script/compiler/ast.hpp"
+#include "hyper_script/compiler/type.hpp"
 
 namespace he::script {
 
