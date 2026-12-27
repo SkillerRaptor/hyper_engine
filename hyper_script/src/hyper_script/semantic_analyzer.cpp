@@ -227,384 +227,398 @@ std::unique_ptr<hir::Declaration> SemanticAnalyzer::analyze_function(const ast::
 std::unique_ptr<hir::Statement> SemanticAnalyzer::analyze_statement(const ast::Statement &statement)
 {
     switch (statement.kind) {
-    case ast::NodeKind::AssignStatement: {
-        const ast::AssignStatement &assignment_statement = static_cast<const ast::AssignStatement &>(statement);
-        const std::optional<SymbolId> symbol_id = m_current_scope->lookup(assignment_statement.identifier);
-
-        if (!symbol_id.has_value()) {
-            m_diagnostics
-                .emit_error(fmt::format("cannot find '{}' in this scope", assignment_statement.identifier.value))
-                .with_label(assignment_statement.identifier.span, std::nullopt, LabelStyle::Primary);
-            return nullptr;
-        }
-
-        const Symbol &symbol = m_symbol_table.get(symbol_id.value());
-        if (symbol.kind == SymbolKind::Function) {
-            m_diagnostics.emit_error("cannot assign to a function")
-                .with_label(symbol.identifier.span, "function declared here", LabelStyle::Secondary)
-                .with_label(
-                    assignment_statement.identifier.span,
-                    "cannot assign to this expression",
-                    LabelStyle::Primary);
-            return nullptr;
-        }
-
-        std::unique_ptr<hir::Expression> value = analyze_expression(*assignment_statement.value);
-        if (value == nullptr) {
-            return nullptr;
-        }
-
-        if (!is_error_type(value->type) && !is_error_type(symbol.type) && value->type != symbol.type) {
-            m_diagnostics.emit_error("assignment type mismatch")
-                .with_label(assignment_statement.value->span, "value has an incompatible type", LabelStyle::Primary);
-            return nullptr;
-        }
-
-        return std::make_unique<hir::AssignStatement>(assignment_statement.span, symbol_id.value(), std::move(value));
-    }
-    case ast::NodeKind::CompoundStatement: {
-        const ast::CompoundStatement &compound_statement = static_cast<const ast::CompoundStatement &>(statement);
-
-        Scope block_scope(m_current_scope);
-        ScopeGuard guard(m_current_scope, block_scope);
-
-        std::vector<std::unique_ptr<hir::Statement>> statements;
-        for (const std::unique_ptr<ast::Statement> &child_statement : compound_statement.statements) {
-            std::unique_ptr<hir::Statement> hir_statement = analyze_statement(*child_statement);
-            if (hir_statement != nullptr) {
-                statements.push_back(std::move(hir_statement));
-            }
-        }
-
-        return std::make_unique<hir::CompoundStatement>(compound_statement.span, std::move(statements));
-    }
-    case ast::NodeKind::DeclarationStatement: {
-        const ast::DeclarationStatement &declaration_statement
-            = static_cast<const ast::DeclarationStatement &>(statement);
-        HE_ASSERT(declaration_statement.declaration->kind == ast::NodeKind::VariableDeclaration);
-
-        const ast::VariableDeclaration &variable
-            = static_cast<const ast::VariableDeclaration &>(*declaration_statement.declaration);
-        if (const std::optional<SymbolId> previous_symbol_id = m_current_scope->lookup_local(variable.identifier)) {
-            const Symbol &previous_symbol = m_symbol_table.get(*previous_symbol_id);
-            m_diagnostics
-                .emit_error(fmt::format("the name '{}' is already defined in this scope", variable.identifier.value))
-                .with_label(previous_symbol.identifier.span, "previous declaration", LabelStyle::Secondary)
-                .with_label(variable.identifier.span, "redeclared here", LabelStyle::Primary);
-            return nullptr;
-        }
-
-        std::unique_ptr<hir::Expression> initializer = analyze_expression(*variable.initializer);
-        if (initializer == nullptr) {
-            return nullptr;
-        }
-
-        TypeId type = variable.type != nullptr ? resolve_type(*variable.type) : initializer->type;
-
-        if (initializer != nullptr && !is_error_type(type) && !is_error_type(initializer->type)
-            && type != initializer->type) {
-            m_diagnostics.emit_error("initializer type mismatch")
-                .with_label(variable.initializer->span, "initializer has an incompatible type", LabelStyle::Primary);
-            return nullptr;
-        }
-
-        if (m_type_context.get(type).kind == TypeKind::Void) {
-            m_diagnostics.emit_error("variables cannot have type 'void'")
-                .with_label(variable.span, "invalid variable type", LabelStyle::Primary);
-            return nullptr;
-        }
-
-        const SymbolId symbol_id = m_symbol_table.create(
-            {
-                .identifier = variable.identifier,
-                .kind = SymbolKind::Variable,
-                .type = type,
-            });
-
-        const bool inserted = m_current_scope->declare_symbol(variable.identifier, symbol_id);
-        HE_ASSERT(inserted);
-
-        std::unique_ptr<hir::VariableDeclaration> hir_variable_declaration
-            = std::make_unique<hir::VariableDeclaration>(variable.span, symbol_id, type, std::move(initializer));
-        return std::make_unique<hir::DeclarationStatement>(std::move(hir_variable_declaration));
-    }
-    case ast::NodeKind::ExpressionStatement: {
-        const ast::ExpressionStatement &expression_statement = static_cast<const ast::ExpressionStatement &>(statement);
-
-        std::unique_ptr<hir::Expression> hir_expression = analyze_expression(*expression_statement.expression);
-        if (hir_expression == nullptr) {
-            return nullptr;
-        }
-
-        return std::make_unique<hir::ExpressionStatement>(std::move(hir_expression));
-    }
-    case ast::NodeKind::IfStatement: {
-        const ast::IfStatement &if_statement = static_cast<const ast::IfStatement &>(statement);
-
-        std::unique_ptr<hir::Expression> condition = analyze_expression(*if_statement.condition);
-        if (condition == nullptr) {
-            return nullptr;
-        }
-
-        const TypeId bool_type = m_type_context.get_builtin(TypeKind::Bool);
-
-        if (!is_error_type(condition->type) && condition->type != bool_type) {
-            m_diagnostics.emit_error("if condition must have type 'bool'")
-                .with_label(if_statement.condition->span, "expected a boolean expression", LabelStyle::Primary);
-            return nullptr;
-        }
-
-        std::unique_ptr<hir::Statement> then_body = analyze_statement(*if_statement.then_body);
-        if (then_body == nullptr) {
-            return nullptr;
-        }
-
-        std::unique_ptr<hir::Statement> else_body;
-        if (if_statement.else_body != nullptr) {
-            else_body = analyze_statement(*if_statement.else_body);
-
-            if (else_body == nullptr) {
-                return nullptr;
-            }
-        }
-
-        return std::make_unique<hir::IfStatement>(
-            if_statement.span,
-            std::move(condition),
-            std::move(then_body),
-            std::move(else_body));
-    }
-    case ast::NodeKind::ReturnStatement: {
-        const ast::ReturnStatement &return_statement = static_cast<const ast::ReturnStatement &>(statement);
-
-        const TypeKind return_kind = m_type_context.get(m_current_return_type).kind;
-
-        if (return_statement.value == nullptr) {
-            // TODO: Point at return type
-            if (return_kind != TypeKind::Void && return_kind != TypeKind::Error) {
-                m_diagnostics.emit_error("non-void function must return a value")
-                    .with_label(return_statement.span, "missing return value", LabelStyle::Primary);
-                return nullptr;
-            }
-
-            return std::make_unique<hir::ReturnStatement>(return_statement.span, nullptr);
-        }
-
-        std::unique_ptr<hir::Expression> value = analyze_expression(*return_statement.value);
-        if (value == nullptr) {
-            return nullptr;
-        }
-
-        if (return_kind == TypeKind::Void) {
-            m_diagnostics.emit_error("void function cannot return a value")
-                .with_label(return_statement.value->span, "unexpected return value", LabelStyle::Primary);
-            return nullptr;
-        }
-
-        if (!is_error_type(value->type) && !is_error_type(m_current_return_type)
-            && value->type != m_current_return_type) {
-            m_diagnostics.emit_error("return type mismatch")
-                .with_label(
-                    return_statement.value->span,
-                    "returned value has an incompatible type",
-                    LabelStyle::Primary);
-            return nullptr;
-        }
-
-        return std::make_unique<hir::ReturnStatement>(return_statement.span, std::move(value));
-    }
-    case ast::NodeKind::WhileStatement: {
-        const ast::WhileStatement &while_statement = static_cast<const ast::WhileStatement &>(statement);
-
-        std::unique_ptr<hir::Expression> condition = analyze_expression(*while_statement.condition);
-        if (condition == nullptr) {
-            return nullptr;
-        }
-
-        const TypeId bool_type = m_type_context.get_builtin(TypeKind::Bool);
-
-        if (!is_error_type(condition->type) && condition->type != bool_type) {
-            m_diagnostics.emit_error("while condition must have type 'bool'")
-                .with_label(while_statement.condition->span, "expected a boolean expression", LabelStyle::Primary);
-            return nullptr;
-        }
-
-        std::unique_ptr<hir::Statement> body = analyze_statement(*while_statement.body);
-        if (body == nullptr) {
-            return nullptr;
-        }
-
-        return std::make_unique<hir::WhileStatement>(while_statement.span, std::move(condition), std::move(body));
-    }
+    case ast::NodeKind::AssignStatement:
+        return analyze_assign_statement(static_cast<const ast::AssignStatement &>(statement));
+    case ast::NodeKind::CompoundStatement:
+        return analyze_compound_statement(static_cast<const ast::CompoundStatement &>(statement));
+    case ast::NodeKind::DeclarationStatement:
+        return analyze_declaration_statement(static_cast<const ast::DeclarationStatement &>(statement));
+    case ast::NodeKind::ExpressionStatement:
+        return analyze_expression_statement(static_cast<const ast::ExpressionStatement &>(statement));
+    case ast::NodeKind::IfStatement:
+        return analyze_if_statement(static_cast<const ast::IfStatement &>(statement));
+    case ast::NodeKind::ReturnStatement:
+        return analyze_return_statement(static_cast<const ast::ReturnStatement &>(statement));
+    case ast::NodeKind::WhileStatement:
+        return analyze_while_statement(static_cast<const ast::WhileStatement &>(statement));
     default:
         HE_UNREACHABLE();
     }
+}
+std::unique_ptr<hir::Statement> SemanticAnalyzer::analyze_assign_statement(const ast::AssignStatement &statement)
+{
+    const std::optional<SymbolId> symbol_id = m_current_scope->lookup(statement.identifier);
+
+    if (!symbol_id.has_value()) {
+        m_diagnostics.emit_error(fmt::format("cannot find '{}' in this scope", statement.identifier.value))
+            .with_label(statement.identifier.span, std::nullopt, LabelStyle::Primary);
+        return nullptr;
+    }
+
+    const Symbol &symbol = m_symbol_table.get(symbol_id.value());
+    if (symbol.kind == SymbolKind::Function) {
+        m_diagnostics.emit_error("cannot assign to a function")
+            .with_label(symbol.identifier.span, "function declared here", LabelStyle::Secondary)
+            .with_label(statement.identifier.span, "cannot assign to this expression", LabelStyle::Primary);
+        return nullptr;
+    }
+
+    std::unique_ptr<hir::Expression> value = analyze_expression(*statement.value);
+    if (value == nullptr) {
+        return nullptr;
+    }
+
+    if (!is_error_type(value->type) && !is_error_type(symbol.type) && value->type != symbol.type) {
+        m_diagnostics.emit_error("assignment type mismatch")
+            .with_label(statement.value->span, "value has an incompatible type", LabelStyle::Primary);
+        return nullptr;
+    }
+
+    return std::make_unique<hir::AssignStatement>(statement.span, symbol_id.value(), std::move(value));
+}
+
+std::unique_ptr<hir::Statement> SemanticAnalyzer::analyze_compound_statement(const ast::CompoundStatement &statement)
+{
+    Scope block_scope(m_current_scope);
+    ScopeGuard guard(m_current_scope, block_scope);
+
+    std::vector<std::unique_ptr<hir::Statement>> statements;
+    for (const std::unique_ptr<ast::Statement> &child_statement : statement.statements) {
+        std::unique_ptr<hir::Statement> hir_statement = analyze_statement(*child_statement);
+        if (hir_statement != nullptr) {
+            statements.push_back(std::move(hir_statement));
+        }
+    }
+
+    return std::make_unique<hir::CompoundStatement>(statement.span, std::move(statements));
+}
+
+std::unique_ptr<hir::Statement>
+    SemanticAnalyzer::analyze_declaration_statement(const ast::DeclarationStatement &statement)
+{
+    HE_ASSERT(statement.declaration->kind == ast::NodeKind::VariableDeclaration);
+
+    const ast::VariableDeclaration &variable = static_cast<const ast::VariableDeclaration &>(*statement.declaration);
+    if (const std::optional<SymbolId> previous_symbol_id = m_current_scope->lookup_local(variable.identifier)) {
+        const Symbol &previous_symbol = m_symbol_table.get(*previous_symbol_id);
+        m_diagnostics
+            .emit_error(fmt::format("the name '{}' is already defined in this scope", variable.identifier.value))
+            .with_label(previous_symbol.identifier.span, "previous declaration", LabelStyle::Secondary)
+            .with_label(variable.identifier.span, "redeclared here", LabelStyle::Primary);
+        return nullptr;
+    }
+
+    std::unique_ptr<hir::Expression> initializer = analyze_expression(*variable.initializer);
+    if (initializer == nullptr) {
+        return nullptr;
+    }
+
+    TypeId type = variable.type != nullptr ? resolve_type(*variable.type) : initializer->type;
+
+    if (initializer != nullptr && !is_error_type(type) && !is_error_type(initializer->type)
+        && type != initializer->type) {
+        m_diagnostics.emit_error("initializer type mismatch")
+            .with_label(variable.initializer->span, "initializer has an incompatible type", LabelStyle::Primary);
+        return nullptr;
+    }
+
+    if (m_type_context.get(type).kind == TypeKind::Void) {
+        m_diagnostics.emit_error("variables cannot have type 'void'")
+            .with_label(variable.span, "invalid variable type", LabelStyle::Primary);
+        return nullptr;
+    }
+
+    const SymbolId symbol_id = m_symbol_table.create(
+        {
+            .identifier = variable.identifier,
+            .kind = SymbolKind::Variable,
+            .type = type,
+        });
+
+    const bool inserted = m_current_scope->declare_symbol(variable.identifier, symbol_id);
+    HE_ASSERT(inserted);
+
+    std::unique_ptr<hir::VariableDeclaration> hir_variable_declaration
+        = std::make_unique<hir::VariableDeclaration>(variable.span, symbol_id, type, std::move(initializer));
+    return std::make_unique<hir::DeclarationStatement>(std::move(hir_variable_declaration));
+}
+
+std::unique_ptr<hir::Statement>
+    SemanticAnalyzer::analyze_expression_statement(const ast::ExpressionStatement &statement)
+{
+    std::unique_ptr<hir::Expression> hir_expression = analyze_expression(*statement.expression);
+    if (hir_expression == nullptr) {
+        return nullptr;
+    }
+
+    return std::make_unique<hir::ExpressionStatement>(std::move(hir_expression));
+}
+
+std::unique_ptr<hir::Statement> SemanticAnalyzer::analyze_if_statement(const ast::IfStatement &statement)
+{
+    std::unique_ptr<hir::Expression> condition = analyze_expression(*statement.condition);
+    if (condition == nullptr) {
+        return nullptr;
+    }
+
+    const TypeId bool_type = m_type_context.get_builtin(TypeKind::Bool);
+
+    if (!is_error_type(condition->type) && condition->type != bool_type) {
+        m_diagnostics.emit_error("if condition must have type 'bool'")
+            .with_label(statement.condition->span, "expected a boolean expression", LabelStyle::Primary);
+        return nullptr;
+    }
+
+    std::unique_ptr<hir::Statement> then_body = analyze_statement(*statement.then_body);
+    if (then_body == nullptr) {
+        return nullptr;
+    }
+
+    std::unique_ptr<hir::Statement> else_body;
+    if (statement.else_body != nullptr) {
+        else_body = analyze_statement(*statement.else_body);
+
+        if (else_body == nullptr) {
+            return nullptr;
+        }
+    }
+
+    return std::make_unique<hir::IfStatement>(
+        statement.span,
+        std::move(condition),
+        std::move(then_body),
+        std::move(else_body));
+}
+
+std::unique_ptr<hir::Statement> SemanticAnalyzer::analyze_return_statement(const ast::ReturnStatement &statement)
+{
+    const TypeKind return_kind = m_type_context.get(m_current_return_type).kind;
+
+    if (statement.value == nullptr) {
+        // TODO: Point at return type
+        if (return_kind != TypeKind::Void && return_kind != TypeKind::Error) {
+            m_diagnostics.emit_error("non-void function must return a value")
+                .with_label(statement.span, "missing return value", LabelStyle::Primary);
+            return nullptr;
+        }
+
+        return std::make_unique<hir::ReturnStatement>(statement.span, nullptr);
+    }
+
+    std::unique_ptr<hir::Expression> value = analyze_expression(*statement.value);
+    if (value == nullptr) {
+        return nullptr;
+    }
+
+    if (return_kind == TypeKind::Void) {
+        m_diagnostics.emit_error("void function cannot return a value")
+            .with_label(statement.value->span, "unexpected return value", LabelStyle::Primary);
+        return nullptr;
+    }
+
+    if (!is_error_type(value->type) && !is_error_type(m_current_return_type) && value->type != m_current_return_type) {
+        m_diagnostics.emit_error("return type mismatch")
+            .with_label(statement.value->span, "returned value has an incompatible type", LabelStyle::Primary);
+        return nullptr;
+    }
+
+    return std::make_unique<hir::ReturnStatement>(statement.span, std::move(value));
+}
+
+std::unique_ptr<hir::Statement> SemanticAnalyzer::analyze_while_statement(const ast::WhileStatement &statement)
+{
+    std::unique_ptr<hir::Expression> condition = analyze_expression(*statement.condition);
+    if (condition == nullptr) {
+        return nullptr;
+    }
+
+    const TypeId bool_type = m_type_context.get_builtin(TypeKind::Bool);
+
+    if (!is_error_type(condition->type) && condition->type != bool_type) {
+        m_diagnostics.emit_error("while condition must have type 'bool'")
+            .with_label(statement.condition->span, "expected a boolean expression", LabelStyle::Primary);
+        return nullptr;
+    }
+
+    std::unique_ptr<hir::Statement> body = analyze_statement(*statement.body);
+    if (body == nullptr) {
+        return nullptr;
+    }
+
+    return std::make_unique<hir::WhileStatement>(statement.span, std::move(condition), std::move(body));
 }
 
 std::unique_ptr<hir::Expression> SemanticAnalyzer::analyze_expression(const ast::Expression &expression)
 {
     switch (expression.kind) {
-    case ast::NodeKind::BinaryExpression: {
-        const ast::BinaryExpression &binary_expression = static_cast<const ast::BinaryExpression &>(expression);
-
-        std::unique_ptr<hir::Expression> left = analyze_expression(*binary_expression.left);
-        std::unique_ptr<hir::Expression> right = analyze_expression(*binary_expression.right);
-        if (left == nullptr || right == nullptr) {
-            return nullptr;
-        }
-
-        const bool has_error = is_error_type(left->type) || is_error_type(right->type);
-
-        TypeId result_type = left->type;
-
-        if (!has_error && left->type != right->type) {
-            m_diagnostics.emit_error("binary expression operands must have the same type")
-                .with_label(binary_expression.span, "operand types do not match", LabelStyle::Primary);
-            return nullptr;
-        }
-
-        const TypeKind operand_kind = m_type_context.get(left->type).kind;
-        if (is_comparison_operation(binary_expression.operation)) {
-            result_type = m_type_context.get_builtin(TypeKind::Bool);
-
-            if (is_relational_operation(binary_expression.operation) && !has_error && !is_integer_type(operand_kind)) {
-                m_diagnostics.emit_error("relational operators require integer operands")
-                    .with_label(binary_expression.span, "invalid operand type", LabelStyle::Primary);
-                return nullptr;
-            }
-        } else if (!has_error && !is_integer_type(operand_kind)) {
-            m_diagnostics.emit_error("arithmetic operators require integer operands")
-                .with_label(binary_expression.span, "invalid operand type", LabelStyle::Primary);
-
-            return nullptr;
-        }
-
-        return std::make_unique<hir::BinaryExpression>(
-            binary_expression.span,
-            static_cast<hir::BinaryOperation>(binary_expression.operation),
-            std::move(left),
-            std::move(right),
-            result_type);
+    case ast::NodeKind::BinaryExpression:
+        return analyze_binary_expression(static_cast<const ast::BinaryExpression &>(expression));
+    case ast::NodeKind::CallExpression:
+        return analyze_call_expression(static_cast<const ast::CallExpression &>(expression));
+    case ast::NodeKind::LiteralExpression:
+        return analyze_literal_expression(static_cast<const ast::LiteralExpression &>(expression));
+    case ast::NodeKind::VariableExpression:
+        return analyze_variable_expression(static_cast<const ast::VariableExpression &>(expression));
+    default:
+        HE_UNREACHABLE();
     }
-    case ast::NodeKind::CallExpression: {
-        const ast::CallExpression &call_expression = static_cast<const ast::CallExpression &>(expression);
+}
+std::unique_ptr<hir::Expression> SemanticAnalyzer::analyze_binary_expression(const ast::BinaryExpression &expression)
+{
+    std::unique_ptr<hir::Expression> left = analyze_expression(*expression.left);
+    std::unique_ptr<hir::Expression> right = analyze_expression(*expression.right);
+    if (left == nullptr || right == nullptr) {
+        return nullptr;
+    }
 
-        const std::optional<SymbolId> symbol_id = m_current_scope->lookup(call_expression.identifier);
-        if (!symbol_id.has_value()) {
-            m_diagnostics.emit_error(fmt::format("use of undefined function '{}'", call_expression.identifier.value))
-                .with_label(call_expression.identifier.span, "not declared in this scope", LabelStyle::Primary);
+    const bool has_error = is_error_type(left->type) || is_error_type(right->type);
+
+    TypeId result_type = left->type;
+
+    if (!has_error && left->type != right->type) {
+        m_diagnostics.emit_error("binary expression operands must have the same type")
+            .with_label(expression.span, "operand types do not match", LabelStyle::Primary);
+        return nullptr;
+    }
+
+    const TypeKind operand_kind = m_type_context.get(left->type).kind;
+    if (is_comparison_operation(expression.operation)) {
+        result_type = m_type_context.get_builtin(TypeKind::Bool);
+
+        if (is_relational_operation(expression.operation) && !has_error && !is_integer_type(operand_kind)) {
+            m_diagnostics.emit_error("relational operators require integer operands")
+                .with_label(expression.span, "invalid operand type", LabelStyle::Primary);
             return nullptr;
         }
+    } else if (!has_error && !is_integer_type(operand_kind)) {
+        m_diagnostics.emit_error("arithmetic operators require integer operands")
+            .with_label(expression.span, "invalid operand type", LabelStyle::Primary);
 
-        const Symbol &symbol = m_symbol_table.get(*symbol_id);
-        if (symbol.kind != SymbolKind::Function) {
-            m_diagnostics.emit_error(fmt::format("'{}' is not a function", call_expression.identifier.value))
-                .with_label(call_expression.identifier.span, "not a function", LabelStyle::Primary);
-            return nullptr;
-        }
+        return nullptr;
+    }
 
-        const Type &type = m_type_context.get(symbol.type);
-        HE_ASSERT(type.kind == TypeKind::Function);
-        HE_ASSERT(type.function_type.has_value());
+    return std::make_unique<hir::BinaryExpression>(
+        expression.span,
+        static_cast<hir::BinaryOperation>(expression.operation),
+        std::move(left),
+        std::move(right),
+        result_type);
+}
 
-        const FunctionType &signature = *type.function_type;
+std::unique_ptr<hir::Expression> SemanticAnalyzer::analyze_call_expression(const ast::CallExpression &expression)
+{
+    const std::optional<SymbolId> symbol_id = m_current_scope->lookup(expression.identifier);
+    if (!symbol_id.has_value()) {
+        m_diagnostics.emit_error(fmt::format("use of undefined function '{}'", expression.identifier.value))
+            .with_label(expression.identifier.span, "not declared in this scope", LabelStyle::Primary);
+        return nullptr;
+    }
 
-        std::vector<std::unique_ptr<hir::Expression>> arguments;
+    const Symbol &symbol = m_symbol_table.get(*symbol_id);
+    if (symbol.kind != SymbolKind::Function) {
+        m_diagnostics.emit_error(fmt::format("'{}' is not a function", expression.identifier.value))
+            .with_label(expression.identifier.span, "not a function", LabelStyle::Primary);
+        return nullptr;
+    }
 
-        bool valid = true;
-        if (call_expression.arguments.size() != signature.parameter_types.size()) {
-            m_diagnostics
-                .emit_error(
-                    fmt::format(
-                        "function '{}' expects {} argument(s), but {} were provided",
-                        call_expression.identifier.value,
-                        signature.parameter_types.size(),
-                        call_expression.arguments.size()))
-                .with_label(call_expression.span, "incorrect number of arguments", LabelStyle::Primary);
+    const Type &type = m_type_context.get(symbol.type);
+    HE_ASSERT(type.kind == TypeKind::Function);
+    HE_ASSERT(type.function_type.has_value());
+
+    const FunctionType &signature = *type.function_type;
+
+    std::vector<std::unique_ptr<hir::Expression>> arguments;
+
+    bool valid = true;
+    if (expression.arguments.size() != signature.parameter_types.size()) {
+        m_diagnostics
+            .emit_error(
+                fmt::format(
+                    "function '{}' expects {} argument(s), but {} were provided",
+                    expression.identifier.value,
+                    signature.parameter_types.size(),
+                    expression.arguments.size()))
+            .with_label(expression.span, "incorrect number of arguments", LabelStyle::Primary);
+        valid = false;
+    }
+
+    for (usize i = 0; i < expression.arguments.size(); ++i) {
+        std::unique_ptr<hir::Expression> argument = analyze_expression(*expression.arguments[i]);
+        if (argument == nullptr) {
             valid = false;
+            continue;
         }
 
-        for (usize i = 0; i < call_expression.arguments.size(); ++i) {
-            std::unique_ptr<hir::Expression> argument = analyze_expression(*call_expression.arguments[i]);
-            if (argument == nullptr) {
+        if (i < signature.parameter_types.size()) {
+            const TypeId expected = signature.parameter_types[i];
+
+            if (!is_error_type(expected) && !is_error_type(argument->type) && expected != argument->type) {
+                m_diagnostics.emit_error(fmt::format("argument {} has an incompatible type", i + 1))
+                    .with_label(
+                        expression.arguments[i]->span,
+                        "argument type does not match parameter",
+                        LabelStyle::Primary);
+
                 valid = false;
-                continue;
             }
-
-            if (i < signature.parameter_types.size()) {
-                const TypeId expected = signature.parameter_types[i];
-
-                if (!is_error_type(expected) && !is_error_type(argument->type) && expected != argument->type) {
-                    m_diagnostics.emit_error(fmt::format("argument {} has an incompatible type", i + 1))
-                        .with_label(
-                            call_expression.arguments[i]->span,
-                            "argument type does not match parameter",
-                            LabelStyle::Primary);
-
-                    valid = false;
-                }
-            }
-
-            arguments.push_back(std::move(argument));
         }
 
-        if (!valid) {
-            return nullptr;
-        }
-
-        return std::make_unique<hir::CallExpression>(
-            call_expression.span,
-            *symbol_id,
-            std::move(arguments),
-            signature.return_type);
+        arguments.push_back(std::move(argument));
     }
-    case ast::NodeKind::LiteralExpression: {
-        const ast::LiteralExpression &literal_expression = static_cast<const ast::LiteralExpression &>(expression);
 
-        TypeId type;
-        std::unique_ptr<hir::Literal> literal;
-        switch (literal_expression.literal->kind) {
-        case ast::NodeKind::BooleanLiteral: {
-            const ast::BooleanLiteral &boolean = static_cast<const ast::BooleanLiteral &>(*literal_expression.literal);
-            type = m_type_context.get_builtin(TypeKind::Bool);
-            literal = std::make_unique<hir::BooleanLiteral>(boolean.span, boolean.value);
-            break;
-        }
-        case ast::NodeKind::IntegerLiteral: {
-            const ast::IntegerLiteral &integer = static_cast<const ast::IntegerLiteral &>(*literal_expression.literal);
-            type = m_type_context.get_builtin(TypeKind::I32); // Assume i32 for every integer literal for now
-            literal = std::make_unique<hir::IntegerLiteral>(integer.span, integer.value);
-            break;
-        }
-        default:
-            HE_UNREACHABLE();
-        }
-
-        return std::make_unique<hir::LiteralExpression>(std::move(literal), type);
+    if (!valid) {
+        return nullptr;
     }
-    case ast::NodeKind::VariableExpression: {
-        const ast::VariableExpression &variable_expression = static_cast<const ast::VariableExpression &>(expression);
 
-        const std::optional<SymbolId> symbol_id = m_current_scope->lookup(variable_expression.identifier);
-        if (!symbol_id.has_value()) {
-            m_diagnostics
-                .emit_error(fmt::format("use of undefined variable '{}'", variable_expression.identifier.value))
-                .with_label(variable_expression.identifier.span, "not declared in this scope", LabelStyle::Primary);
-            return nullptr;
-        }
+    return std::make_unique<hir::CallExpression>(
+        expression.span,
+        *symbol_id,
+        std::move(arguments),
+        signature.return_type);
+}
 
-        const Symbol &symbol = m_symbol_table.get(*symbol_id);
-        if (symbol.kind == SymbolKind::Function) {
-            m_diagnostics.emit_error("function cannot be used as a variable")
-                .with_label(variable_expression.identifier.span, "function declared here", LabelStyle::Primary);
-            return nullptr;
-        }
-
-        return std::make_unique<hir::VariableExpression>(variable_expression.span, *symbol_id, symbol.type);
+std::unique_ptr<hir::Expression> SemanticAnalyzer::analyze_literal_expression(const ast::LiteralExpression &expression)
+{
+    TypeId type;
+    std::unique_ptr<hir::Literal> literal;
+    switch (expression.literal->kind) {
+    case ast::NodeKind::BooleanLiteral: {
+        const ast::BooleanLiteral &boolean = static_cast<const ast::BooleanLiteral &>(*expression.literal);
+        type = m_type_context.get_builtin(TypeKind::Bool);
+        literal = std::make_unique<hir::BooleanLiteral>(boolean.span, boolean.value);
+        break;
+    }
+    case ast::NodeKind::IntegerLiteral: {
+        const ast::IntegerLiteral &integer = static_cast<const ast::IntegerLiteral &>(*expression.literal);
+        type = m_type_context.get_builtin(TypeKind::I32); // Assume i32 for every integer literal for now
+        literal = std::make_unique<hir::IntegerLiteral>(integer.span, integer.value);
+        break;
     }
     default:
         HE_UNREACHABLE();
     }
+
+    return std::make_unique<hir::LiteralExpression>(std::move(literal), type);
+}
+
+std::unique_ptr<hir::Expression>
+    SemanticAnalyzer::analyze_variable_expression(const ast::VariableExpression &expression)
+{
+    const std::optional<SymbolId> symbol_id = m_current_scope->lookup(expression.identifier);
+    if (!symbol_id.has_value()) {
+        m_diagnostics.emit_error(fmt::format("use of undefined variable '{}'", expression.identifier.value))
+            .with_label(expression.identifier.span, "not declared in this scope", LabelStyle::Primary);
+        return nullptr;
+    }
+
+    const Symbol &symbol = m_symbol_table.get(*symbol_id);
+    if (symbol.kind == SymbolKind::Function) {
+        m_diagnostics.emit_error("function cannot be used as a variable")
+            .with_label(expression.identifier.span, "function declared here", LabelStyle::Primary);
+        return nullptr;
+    }
+
+    return std::make_unique<hir::VariableExpression>(expression.span, *symbol_id, symbol.type);
 }
 
 TypeId SemanticAnalyzer::resolve_type(const ast::Expression &expression) const

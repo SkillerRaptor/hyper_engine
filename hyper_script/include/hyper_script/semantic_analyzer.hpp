@@ -81,7 +81,19 @@ private:
     std::unique_ptr<hir::Declaration> analyze_function(const ast::FunctionDeclaration &);
 
     std::unique_ptr<hir::Statement> analyze_statement(const ast::Statement &);
+    std::unique_ptr<hir::Statement> analyze_assign_statement(const ast::AssignStatement &);
+    std::unique_ptr<hir::Statement> analyze_compound_statement(const ast::CompoundStatement &);
+    std::unique_ptr<hir::Statement> analyze_declaration_statement(const ast::DeclarationStatement &);
+    std::unique_ptr<hir::Statement> analyze_expression_statement(const ast::ExpressionStatement &);
+    std::unique_ptr<hir::Statement> analyze_if_statement(const ast::IfStatement &);
+    std::unique_ptr<hir::Statement> analyze_return_statement(const ast::ReturnStatement &);
+    std::unique_ptr<hir::Statement> analyze_while_statement(const ast::WhileStatement &);
+
     std::unique_ptr<hir::Expression> analyze_expression(const ast::Expression &);
+    std::unique_ptr<hir::Expression> analyze_binary_expression(const ast::BinaryExpression &);
+    std::unique_ptr<hir::Expression> analyze_call_expression(const ast::CallExpression &);
+    std::unique_ptr<hir::Expression> analyze_literal_expression(const ast::LiteralExpression &);
+    std::unique_ptr<hir::Expression> analyze_variable_expression(const ast::VariableExpression &);
 
     TypeId resolve_type(const ast::Expression &) const;
 
