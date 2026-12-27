@@ -10,6 +10,7 @@
 #include <span>
 
 #include <hyper_core/assertion.hpp>
+#include <hyper_core/own_ptr.hpp>
 
 #include "hyper_script/compiler/ast.hpp"
 #include "hyper_script/compiler/diagnostics.hpp"
@@ -27,29 +28,29 @@ public:
         HE_ASSERT(m_tokens.back().kind == TokenKind::Eof);
     }
 
-    std::unique_ptr<ast::Node> parse();
+    core::OwnPtr<ast::Node> parse();
 
 private:
-    std::unique_ptr<ast::Declaration> parse_declaration();
-    std::unique_ptr<ast::Declaration> parse_function_declaration();
-    std::unique_ptr<ast::Declaration> parse_translation_unit_declaration();
-    std::unique_ptr<ast::Declaration> parse_variable_declaration();
+    core::OwnPtr<ast::Declaration> parse_declaration();
+    core::OwnPtr<ast::Declaration> parse_function_declaration();
+    core::OwnPtr<ast::Declaration> parse_translation_unit_declaration();
+    core::OwnPtr<ast::Declaration> parse_variable_declaration();
 
-    std::unique_ptr<ast::Expression> parse_primary_expression();
-    std::unique_ptr<ast::Expression> parse_binary_expression(u8 precedence);
-    std::unique_ptr<ast::Expression> parse_call_expression();
-    std::unique_ptr<ast::Expression> parse_type_expression();
-    std::unique_ptr<ast::Expression> parse_variable_expression();
+    core::OwnPtr<ast::Expression> parse_primary_expression();
+    core::OwnPtr<ast::Expression> parse_binary_expression(u8 precedence);
+    core::OwnPtr<ast::Expression> parse_call_expression();
+    core::OwnPtr<ast::Expression> parse_type_expression();
+    core::OwnPtr<ast::Expression> parse_variable_expression();
 
-    std::unique_ptr<ast::Literal> parse_boolean_literal();
-    std::unique_ptr<ast::Literal> parse_integer_literal();
+    core::OwnPtr<ast::Literal> parse_boolean_literal();
+    core::OwnPtr<ast::Literal> parse_integer_literal();
 
-    std::unique_ptr<ast::Statement> parse_statement();
-    std::unique_ptr<ast::Statement> parse_assign_statement();
-    std::unique_ptr<ast::Statement> parse_compound_statement();
-    std::unique_ptr<ast::Statement> parse_if_statement();
-    std::unique_ptr<ast::Statement> parse_return_statement();
-    std::unique_ptr<ast::Statement> parse_while_statement();
+    core::OwnPtr<ast::Statement> parse_statement();
+    core::OwnPtr<ast::Statement> parse_assign_statement();
+    core::OwnPtr<ast::Statement> parse_compound_statement();
+    core::OwnPtr<ast::Statement> parse_if_statement();
+    core::OwnPtr<ast::Statement> parse_return_statement();
+    core::OwnPtr<ast::Statement> parse_while_statement();
 
     std::optional<ast::Identifier> parse_identifier();
 

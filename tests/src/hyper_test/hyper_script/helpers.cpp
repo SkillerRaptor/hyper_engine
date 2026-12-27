@@ -118,14 +118,14 @@ const ast::TranslationUnitDeclaration &TestContext::require_unit() const
 
 const ast::FunctionDeclaration &TestContext::require_function(const usize index) const
 {
-    const std::span<const std::unique_ptr<ast::Declaration>> &declarations = require_unit().declarations;
+    const std::span<const core::NonNullOwnPtr<ast::Declaration>> &declarations = require_unit().declarations;
     REQUIRE(index < declarations.size());
-    return require_node<ast::FunctionDeclaration>(declarations[index].get());
+    return require_node<ast::FunctionDeclaration>(declarations[index].as_ptr());
 }
 
 const ast::CompoundStatement &TestContext::require_body(const usize function_index) const
 {
-    return require_node<ast::CompoundStatement>(require_function(function_index).body.get());
+    return require_node<ast::CompoundStatement>(require_function(function_index).body.as_ptr());
 }
 
 const ast::Expression &TestContext::require_expression() const
@@ -137,14 +137,14 @@ const ast::Expression &TestContext::require_expression() const
 const ast::Expression &TestContext::require_initializer(const usize statement_index) const
 {
     const ast::DeclarationStatement &statement = require_statement<ast::DeclarationStatement>(statement_index);
-    const ast::VariableDeclaration &variable = require_node<ast::VariableDeclaration>(statement.declaration.get());
+    const ast::VariableDeclaration &variable = require_node<ast::VariableDeclaration>(statement.declaration.as_ptr());
     return *variable.initializer;
 }
 
 void TestContext::require_integer_literal(const ast::Expression &expression, const u32 expected) const
 {
     const ast::LiteralExpression &literal_expression = require_node<ast::LiteralExpression>(expression);
-    const ast::IntegerLiteral &literal = require_node<ast::IntegerLiteral>(literal_expression.literal.get());
+    const ast::IntegerLiteral &literal = require_node<ast::IntegerLiteral>(literal_expression.literal.as_ptr());
     CHECK(literal.value == expected);
 }
 

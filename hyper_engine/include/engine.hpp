@@ -6,9 +6,7 @@
 
 #pragma once
 
-#include <memory>
-#include <span>
-
+#include <hyper_core/own_ptr.hpp>
 #include <hyper_platform/input.hpp>
 #include <hyper_platform/window.hpp>
 #include <hyper_rhi/graphics_device.hpp>
@@ -42,10 +40,10 @@ private:
     void compile(const File &, bool dump);
 
 private:
-    std::unique_ptr<platform::Window> m_window = nullptr;
+    core::OwnPtr<platform::Window> m_window = nullptr;
     platform::Input m_input;
 
-    std::unique_ptr<rhi::GraphicsDevice> m_graphics_device = nullptr;
+    core::OwnPtr<rhi::GraphicsDevice> m_graphics_device = nullptr;
 
     bool m_running = true;
 };

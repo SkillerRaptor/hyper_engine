@@ -71,21 +71,21 @@ TEST_CASE("Parser: Variable declaration", "[hyper_script][parser]")
 
     const ast::DeclarationStatement &x_declaration = context.require_statement<ast::DeclarationStatement>(0, 0);
     const ast::VariableDeclaration &x_variable
-        = context.require_node<ast::VariableDeclaration>(x_declaration.declaration.get());
+        = context.require_node<ast::VariableDeclaration>(x_declaration.declaration.as_ptr());
     CHECK(x_variable.identifier.value == "x");
     CHECK(x_variable.type == nullptr);
     context.require_integer_literal(*x_variable.initializer, 10);
 
     const ast::DeclarationStatement &y_declaration = context.require_statement<ast::DeclarationStatement>(0, 1);
     const ast::VariableDeclaration &y_variable
-        = context.require_node<ast::VariableDeclaration>(y_declaration.declaration.get());
+        = context.require_node<ast::VariableDeclaration>(y_declaration.declaration.as_ptr());
     CHECK(y_variable.identifier.value == "y");
     context.require_type_expression(*y_variable.type, "i32");
     context.require_integer_literal(*y_variable.initializer, 20);
 
     const ast::DeclarationStatement &z_declaration = context.require_statement<ast::DeclarationStatement>(0, 2);
     const ast::VariableDeclaration &z_variable
-        = context.require_node<ast::VariableDeclaration>(z_declaration.declaration.get());
+        = context.require_node<ast::VariableDeclaration>(z_declaration.declaration.as_ptr());
     CHECK(z_variable.identifier.value == "z");
     context.require_type_expression(*z_variable.type, "Foo");
     context.require_integer_literal(*z_variable.initializer, 30);
@@ -139,7 +139,7 @@ TEST_CASE("Parser: Binary expression - operator precedence", "[hyper_script][par
     context.require_parse_success();
 
     const ast::BinaryExpression &add = context.require_node<ast::BinaryExpression>(context.require_initializer());
-    const ast::BinaryExpression &multiply = context.require_node<ast::BinaryExpression>(add.right.get());
+    const ast::BinaryExpression &multiply = context.require_node<ast::BinaryExpression>(add.right.as_ptr());
 
     CHECK(add.operation == ast::BinaryOperation::Addition);
     CHECK(multiply.operation == ast::BinaryOperation::Multiplication);
@@ -157,7 +157,7 @@ TEST_CASE("Parser: Binary expression - left associativity", "[hyper_script][pars
     context.require_parse_success();
 
     const ast::BinaryExpression &outer = context.require_node<ast::BinaryExpression>(context.require_initializer());
-    const ast::BinaryExpression &inner = context.require_node<ast::BinaryExpression>(outer.left.get());
+    const ast::BinaryExpression &inner = context.require_node<ast::BinaryExpression>(outer.left.as_ptr());
 
     CHECK(outer.operation == ast::BinaryOperation::Subtraction);
     CHECK(inner.operation == ast::BinaryOperation::Subtraction);
@@ -180,7 +180,7 @@ TEST_CASE("Parser: Call expression", "[hyper_script][parser]")
     context.require_child_kinds(call.arguments, { ast::NodeKind::LiteralExpression, ast::NodeKind::CallExpression });
     context.require_integer_literal(*call.arguments[0], 1);
 
-    const ast::CallExpression &inner = context.require_node<ast::CallExpression>(call.arguments[1].get());
+    const ast::CallExpression &inner = context.require_node<ast::CallExpression>(call.arguments[1].as_ptr());
     CHECK(inner.identifier.value == "bar");
     CHECK(inner.arguments.empty());
 }
@@ -211,7 +211,7 @@ TEST_CASE("Parser: If statement", "[hyper_script][parser]")
 
     const ast::IfStatement &statement = context.require_statement<ast::IfStatement>();
     context.require_variable_expression(*statement.condition, "x");
-    (void) context.require_node<ast::CompoundStatement>(statement.then_body.get());
+    (void) context.require_node<ast::CompoundStatement>(statement.then_body.as_ptr());
     CHECK(statement.else_body == nullptr);
 }
 
@@ -228,8 +228,8 @@ TEST_CASE("Parser: If-else statement", "[hyper_script][parser]")
 
     const ast::IfStatement &statement = context.require_statement<ast::IfStatement>();
     context.require_variable_expression(*statement.condition, "x");
-    (void) context.require_node<ast::CompoundStatement>(statement.then_body.get());
-    (void) context.require_node<ast::CompoundStatement>(statement.else_body.get());
+    (void) context.require_node<ast::CompoundStatement>(statement.then_body.as_ptr());
+    (void) context.require_node<ast::CompoundStatement>(statement.else_body.as_ptr());
 }
 
 TEST_CASE("Parser: Return statement", "[hyper_script][parser]")
@@ -285,7 +285,7 @@ TEST_CASE("Parser: While statement", "[hyper_script][parser]")
     const ast::WhileStatement &statement = context.require_statement<ast::WhileStatement>();
     context.require_variable_expression(*statement.condition, "x");
 
-    const ast::CompoundStatement &body = context.require_node<ast::CompoundStatement>(statement.body.get());
+    const ast::CompoundStatement &body = context.require_node<ast::CompoundStatement>(statement.body.as_ptr());
     context.require_child_kinds(body.statements, { ast::NodeKind::AssignStatement });
 }
 

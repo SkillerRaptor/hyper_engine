@@ -57,7 +57,7 @@ SemanticResult SemanticAnalyzer::analyze()
 
 void SemanticAnalyzer::collect_top_level_declarations(const ast::TranslationUnitDeclaration &translation_unit)
 {
-    for (const std::unique_ptr<ast::Declaration> &declaration : translation_unit.declarations) {
+    for (const core::NonNullOwnPtr<ast::Declaration> &declaration : translation_unit.declarations) {
         switch (declaration->kind) {
         case ast::NodeKind::FunctionDeclaration: {
             const ast::FunctionDeclaration &function = static_cast<const ast::FunctionDeclaration &>(*declaration);
@@ -94,7 +94,7 @@ void SemanticAnalyzer::collect_top_level_declarations(const ast::TranslationUnit
 
 void SemanticAnalyzer::resolve_function_signatures(const ast::TranslationUnitDeclaration &translation_unit)
 {
-    for (const std::unique_ptr<ast::Declaration> &declaration : translation_unit.declarations) {
+    for (const core::NonNullOwnPtr<ast::Declaration> &declaration : translation_unit.declarations) {
         if (declaration->kind != ast::NodeKind::FunctionDeclaration) {
             continue;
         }
@@ -107,7 +107,6 @@ void SemanticAnalyzer::resolve_function_signatures(const ast::TranslationUnitDec
 
         std::vector<TypeId> parameter_types;
         for (const ast::Parameter &parameter : function.parameters) {
-            HE_ASSERT(parameter.type != nullptr);
             parameter_types.push_back(resolve_type(*parameter.type));
         }
 
@@ -130,18 +129,17 @@ void SemanticAnalyzer::resolve_function_signatures(const ast::TranslationUnitDec
 hir::TranslationUnitDeclaration
     SemanticAnalyzer::analyze_translation_unit(const ast::TranslationUnitDeclaration &translation_unit)
 {
-    std::vector<std::unique_ptr<hir::Declaration>> declarations;
+    std::vector<core::NonNullOwnPtr<hir::Declaration>> declarations;
 
-    for (const std::unique_ptr<ast::Declaration> &declaration : translation_unit.declarations) {
+    for (const core::NonNullOwnPtr<ast::Declaration> &declaration : translation_unit.declarations) {
         switch (declaration->kind) {
         case ast::NodeKind::FunctionDeclaration: {
             const ast::FunctionDeclaration &function = static_cast<const ast::FunctionDeclaration &>(*declaration);
             const std::optional<SymbolId> symbol_id = m_global_scope.lookup_local(function.identifier);
             HE_ASSERT(symbol_id.has_value());
 
-            std::unique_ptr<hir::Declaration> hir_function = analyze_function(function);
-            if (hir_function != nullptr) {
-                declarations.push_back(std::move(hir_function));
+            if (core::OwnPtr<hir::Declaration> hir_function = analyze_function(function)) {
+                declarations.push_back(std::move(hir_function.into_non_null()));
             }
 
             break;
@@ -154,7 +152,7 @@ hir::TranslationUnitDeclaration
     return hir::TranslationUnitDeclaration(translation_unit.span, std::move(declarations));
 }
 
-std::unique_ptr<hir::Declaration> SemanticAnalyzer::analyze_function(const ast::FunctionDeclaration &function)
+core::OwnPtr<hir::Declaration> SemanticAnalyzer::analyze_function(const ast::FunctionDeclaration &function)
 {
     const std::optional<SymbolId> function_symbol_id = m_global_scope.lookup_local(function.identifier);
     HE_ASSERT(function_symbol_id.has_value());
@@ -203,28 +201,21 @@ std::unique_ptr<hir::Declaration> SemanticAnalyzer::analyze_function(const ast::
     const TypeId previous_return_type = m_current_return_type;
     m_current_return_type = signature.return_type;
 
-    std::unique_ptr<hir::Statement> body = analyze_statement(*function.body);
+    core::OwnPtr<hir::Statement> body = analyze_statement(*function.body);
     if (body == nullptr) {
         return nullptr;
     }
 
     m_current_return_type = previous_return_type;
 
-    /*
-    if (m_type_context.get(m_current_return_type).kind != TypeKind::Void && !statement_always_returns(*function.body)) {
-        m_diagnostics.emit_error("not all control-flow paths return a value")
-            .with_label(function.span, "function may finish without returning", LabelStyle::Primary);
-    }
-    */
-
-    return std::make_unique<hir::FunctionDeclaration>(
+    return core::make_own<hir::FunctionDeclaration>(
         function.span,
         function_symbol_id.value(),
         std::move(parameters),
-        std::move(body));
+        std::move(body.into_non_null()));
 }
 
-std::unique_ptr<hir::Statement> SemanticAnalyzer::analyze_statement(const ast::Statement &statement)
+core::OwnPtr<hir::Statement> SemanticAnalyzer::analyze_statement(const ast::Statement &statement)
 {
     switch (statement.kind) {
     case ast::NodeKind::AssignStatement:
@@ -245,7 +236,7 @@ std::unique_ptr<hir::Statement> SemanticAnalyzer::analyze_statement(const ast::S
         HE_UNREACHABLE();
     }
 }
-std::unique_ptr<hir::Statement> SemanticAnalyzer::analyze_assign_statement(const ast::AssignStatement &statement)
+core::OwnPtr<hir::Statement> SemanticAnalyzer::analyze_assign_statement(const ast::AssignStatement &statement)
 {
     const std::optional<SymbolId> symbol_id = m_current_scope->lookup(statement.identifier);
 
@@ -263,7 +254,7 @@ std::unique_ptr<hir::Statement> SemanticAnalyzer::analyze_assign_statement(const
         return nullptr;
     }
 
-    std::unique_ptr<hir::Expression> value = analyze_expression(*statement.value);
+    core::OwnPtr<hir::Expression> value = analyze_expression(*statement.value);
     if (value == nullptr) {
         return nullptr;
     }
@@ -274,27 +265,25 @@ std::unique_ptr<hir::Statement> SemanticAnalyzer::analyze_assign_statement(const
         return nullptr;
     }
 
-    return std::make_unique<hir::AssignStatement>(statement.span, symbol_id.value(), std::move(value));
+    return core::make_own<hir::AssignStatement>(statement.span, symbol_id.value(), std::move(value.into_non_null()));
 }
 
-std::unique_ptr<hir::Statement> SemanticAnalyzer::analyze_compound_statement(const ast::CompoundStatement &statement)
+core::OwnPtr<hir::Statement> SemanticAnalyzer::analyze_compound_statement(const ast::CompoundStatement &statement)
 {
     Scope block_scope(m_current_scope);
     ScopeGuard guard(m_current_scope, block_scope);
 
-    std::vector<std::unique_ptr<hir::Statement>> statements;
-    for (const std::unique_ptr<ast::Statement> &child_statement : statement.statements) {
-        std::unique_ptr<hir::Statement> hir_statement = analyze_statement(*child_statement);
-        if (hir_statement != nullptr) {
-            statements.push_back(std::move(hir_statement));
+    std::vector<core::NonNullOwnPtr<hir::Statement>> statements;
+    for (const core::NonNullOwnPtr<ast::Statement> &child_statement : statement.statements) {
+        if (core::OwnPtr<hir::Statement> hir_statement = analyze_statement(*child_statement)) {
+            statements.push_back(std::move(hir_statement.into_non_null()));
         }
     }
 
-    return std::make_unique<hir::CompoundStatement>(statement.span, std::move(statements));
+    return core::make_own<hir::CompoundStatement>(statement.span, std::move(statements));
 }
 
-std::unique_ptr<hir::Statement>
-    SemanticAnalyzer::analyze_declaration_statement(const ast::DeclarationStatement &statement)
+core::OwnPtr<hir::Statement> SemanticAnalyzer::analyze_declaration_statement(const ast::DeclarationStatement &statement)
 {
     HE_ASSERT(statement.declaration->kind == ast::NodeKind::VariableDeclaration);
 
@@ -308,7 +297,7 @@ std::unique_ptr<hir::Statement>
         return nullptr;
     }
 
-    std::unique_ptr<hir::Expression> initializer = analyze_expression(*variable.initializer);
+    core::OwnPtr<hir::Expression> initializer = analyze_expression(*variable.initializer);
     if (initializer == nullptr) {
         return nullptr;
     }
@@ -338,25 +327,28 @@ std::unique_ptr<hir::Statement>
     const bool inserted = m_current_scope->declare_symbol(variable.identifier, symbol_id);
     HE_ASSERT(inserted);
 
-    std::unique_ptr<hir::VariableDeclaration> hir_variable_declaration
-        = std::make_unique<hir::VariableDeclaration>(variable.span, symbol_id, type, std::move(initializer));
-    return std::make_unique<hir::DeclarationStatement>(std::move(hir_variable_declaration));
+    core::NonNullOwnPtr<hir::VariableDeclaration> hir_variable_declaration
+        = core::make_non_null_own<hir::VariableDeclaration>(
+            variable.span,
+            symbol_id,
+            type,
+            std::move(initializer.into_non_null()));
+    return core::make_own<hir::DeclarationStatement>(std::move(hir_variable_declaration));
 }
 
-std::unique_ptr<hir::Statement>
-    SemanticAnalyzer::analyze_expression_statement(const ast::ExpressionStatement &statement)
+core::OwnPtr<hir::Statement> SemanticAnalyzer::analyze_expression_statement(const ast::ExpressionStatement &statement)
 {
-    std::unique_ptr<hir::Expression> hir_expression = analyze_expression(*statement.expression);
+    core::OwnPtr<hir::Expression> hir_expression = analyze_expression(*statement.expression);
     if (hir_expression == nullptr) {
         return nullptr;
     }
 
-    return std::make_unique<hir::ExpressionStatement>(std::move(hir_expression));
+    return core::make_own<hir::ExpressionStatement>(std::move(hir_expression.into_non_null()));
 }
 
-std::unique_ptr<hir::Statement> SemanticAnalyzer::analyze_if_statement(const ast::IfStatement &statement)
+core::OwnPtr<hir::Statement> SemanticAnalyzer::analyze_if_statement(const ast::IfStatement &statement)
 {
-    std::unique_ptr<hir::Expression> condition = analyze_expression(*statement.condition);
+    core::OwnPtr<hir::Expression> condition = analyze_expression(*statement.condition);
     if (condition == nullptr) {
         return nullptr;
     }
@@ -369,12 +361,12 @@ std::unique_ptr<hir::Statement> SemanticAnalyzer::analyze_if_statement(const ast
         return nullptr;
     }
 
-    std::unique_ptr<hir::Statement> then_body = analyze_statement(*statement.then_body);
+    core::OwnPtr<hir::Statement> then_body = analyze_statement(*statement.then_body);
     if (then_body == nullptr) {
         return nullptr;
     }
 
-    std::unique_ptr<hir::Statement> else_body;
+    core::OwnPtr<hir::Statement> else_body;
     if (statement.else_body != nullptr) {
         else_body = analyze_statement(*statement.else_body);
 
@@ -383,14 +375,14 @@ std::unique_ptr<hir::Statement> SemanticAnalyzer::analyze_if_statement(const ast
         }
     }
 
-    return std::make_unique<hir::IfStatement>(
+    return core::make_own<hir::IfStatement>(
         statement.span,
-        std::move(condition),
-        std::move(then_body),
+        std::move(condition.into_non_null()),
+        std::move(then_body.into_non_null()),
         std::move(else_body));
 }
 
-std::unique_ptr<hir::Statement> SemanticAnalyzer::analyze_return_statement(const ast::ReturnStatement &statement)
+core::OwnPtr<hir::Statement> SemanticAnalyzer::analyze_return_statement(const ast::ReturnStatement &statement)
 {
     const TypeKind return_kind = m_type_context.get(m_current_return_type).kind;
 
@@ -402,10 +394,10 @@ std::unique_ptr<hir::Statement> SemanticAnalyzer::analyze_return_statement(const
             return nullptr;
         }
 
-        return std::make_unique<hir::ReturnStatement>(statement.span, nullptr);
+        return core::make_own<hir::ReturnStatement>(statement.span, nullptr);
     }
 
-    std::unique_ptr<hir::Expression> value = analyze_expression(*statement.value);
+    core::OwnPtr<hir::Expression> value = analyze_expression(*statement.value);
     if (value == nullptr) {
         return nullptr;
     }
@@ -422,12 +414,12 @@ std::unique_ptr<hir::Statement> SemanticAnalyzer::analyze_return_statement(const
         return nullptr;
     }
 
-    return std::make_unique<hir::ReturnStatement>(statement.span, std::move(value));
+    return core::make_own<hir::ReturnStatement>(statement.span, std::move(value));
 }
 
-std::unique_ptr<hir::Statement> SemanticAnalyzer::analyze_while_statement(const ast::WhileStatement &statement)
+core::OwnPtr<hir::Statement> SemanticAnalyzer::analyze_while_statement(const ast::WhileStatement &statement)
 {
-    std::unique_ptr<hir::Expression> condition = analyze_expression(*statement.condition);
+    core::OwnPtr<hir::Expression> condition = analyze_expression(*statement.condition);
     if (condition == nullptr) {
         return nullptr;
     }
@@ -440,15 +432,18 @@ std::unique_ptr<hir::Statement> SemanticAnalyzer::analyze_while_statement(const 
         return nullptr;
     }
 
-    std::unique_ptr<hir::Statement> body = analyze_statement(*statement.body);
+    core::OwnPtr<hir::Statement> body = analyze_statement(*statement.body);
     if (body == nullptr) {
         return nullptr;
     }
 
-    return std::make_unique<hir::WhileStatement>(statement.span, std::move(condition), std::move(body));
+    return core::make_own<hir::WhileStatement>(
+        statement.span,
+        std::move(condition.into_non_null()),
+        std::move(body.into_non_null()));
 }
 
-std::unique_ptr<hir::Expression> SemanticAnalyzer::analyze_expression(const ast::Expression &expression)
+core::OwnPtr<hir::Expression> SemanticAnalyzer::analyze_expression(const ast::Expression &expression)
 {
     switch (expression.kind) {
     case ast::NodeKind::BinaryExpression:
@@ -463,10 +458,10 @@ std::unique_ptr<hir::Expression> SemanticAnalyzer::analyze_expression(const ast:
         HE_UNREACHABLE();
     }
 }
-std::unique_ptr<hir::Expression> SemanticAnalyzer::analyze_binary_expression(const ast::BinaryExpression &expression)
+core::OwnPtr<hir::Expression> SemanticAnalyzer::analyze_binary_expression(const ast::BinaryExpression &expression)
 {
-    std::unique_ptr<hir::Expression> left = analyze_expression(*expression.left);
-    std::unique_ptr<hir::Expression> right = analyze_expression(*expression.right);
+    core::OwnPtr<hir::Expression> left = analyze_expression(*expression.left);
+    core::OwnPtr<hir::Expression> right = analyze_expression(*expression.right);
     if (left == nullptr || right == nullptr) {
         return nullptr;
     }
@@ -497,15 +492,15 @@ std::unique_ptr<hir::Expression> SemanticAnalyzer::analyze_binary_expression(con
         return nullptr;
     }
 
-    return std::make_unique<hir::BinaryExpression>(
+    return core::make_own<hir::BinaryExpression>(
         expression.span,
         static_cast<hir::BinaryOperation>(expression.operation),
-        std::move(left),
-        std::move(right),
+        std::move(left.into_non_null()),
+        std::move(right.into_non_null()),
         result_type);
 }
 
-std::unique_ptr<hir::Expression> SemanticAnalyzer::analyze_call_expression(const ast::CallExpression &expression)
+core::OwnPtr<hir::Expression> SemanticAnalyzer::analyze_call_expression(const ast::CallExpression &expression)
 {
     const std::optional<SymbolId> symbol_id = m_current_scope->lookup(expression.identifier);
     if (!symbol_id.has_value()) {
@@ -527,8 +522,6 @@ std::unique_ptr<hir::Expression> SemanticAnalyzer::analyze_call_expression(const
 
     const FunctionType &signature = *type.function_type;
 
-    std::vector<std::unique_ptr<hir::Expression>> arguments;
-
     bool valid = true;
     if (expression.arguments.size() != signature.parameter_types.size()) {
         m_diagnostics
@@ -542,8 +535,9 @@ std::unique_ptr<hir::Expression> SemanticAnalyzer::analyze_call_expression(const
         valid = false;
     }
 
+    std::vector<core::NonNullOwnPtr<hir::Expression>> arguments;
     for (usize i = 0; i < expression.arguments.size(); ++i) {
-        std::unique_ptr<hir::Expression> argument = analyze_expression(*expression.arguments[i]);
+        core::OwnPtr<hir::Expression> argument = analyze_expression(*expression.arguments[i]);
         if (argument == nullptr) {
             valid = false;
             continue;
@@ -563,46 +557,45 @@ std::unique_ptr<hir::Expression> SemanticAnalyzer::analyze_call_expression(const
             }
         }
 
-        arguments.push_back(std::move(argument));
+        arguments.push_back(std::move(argument.into_non_null()));
     }
 
     if (!valid) {
         return nullptr;
     }
 
-    return std::make_unique<hir::CallExpression>(
+    return core::make_own<hir::CallExpression>(
         expression.span,
         *symbol_id,
         std::move(arguments),
         signature.return_type);
 }
 
-std::unique_ptr<hir::Expression> SemanticAnalyzer::analyze_literal_expression(const ast::LiteralExpression &expression)
+core::OwnPtr<hir::Expression> SemanticAnalyzer::analyze_literal_expression(const ast::LiteralExpression &expression)
 {
     TypeId type;
-    std::unique_ptr<hir::Literal> literal;
+    core::OwnPtr<hir::Literal> literal;
     switch (expression.literal->kind) {
     case ast::NodeKind::BooleanLiteral: {
         const ast::BooleanLiteral &boolean = static_cast<const ast::BooleanLiteral &>(*expression.literal);
         type = m_type_context.get_builtin(TypeKind::Bool);
-        literal = std::make_unique<hir::BooleanLiteral>(boolean.span, boolean.value);
+        literal = core::make_own<hir::BooleanLiteral>(boolean.span, boolean.value);
         break;
     }
     case ast::NodeKind::IntegerLiteral: {
         const ast::IntegerLiteral &integer = static_cast<const ast::IntegerLiteral &>(*expression.literal);
         type = m_type_context.get_builtin(TypeKind::I32); // Assume i32 for every integer literal for now
-        literal = std::make_unique<hir::IntegerLiteral>(integer.span, integer.value);
+        literal = core::make_own<hir::IntegerLiteral>(integer.span, integer.value);
         break;
     }
     default:
         HE_UNREACHABLE();
     }
 
-    return std::make_unique<hir::LiteralExpression>(std::move(literal), type);
+    return core::make_own<hir::LiteralExpression>(std::move(literal.into_non_null()), type);
 }
 
-std::unique_ptr<hir::Expression>
-    SemanticAnalyzer::analyze_variable_expression(const ast::VariableExpression &expression)
+core::OwnPtr<hir::Expression> SemanticAnalyzer::analyze_variable_expression(const ast::VariableExpression &expression)
 {
     const std::optional<SymbolId> symbol_id = m_current_scope->lookup(expression.identifier);
     if (!symbol_id.has_value()) {
@@ -618,7 +611,7 @@ std::unique_ptr<hir::Expression>
         return nullptr;
     }
 
-    return std::make_unique<hir::VariableExpression>(expression.span, *symbol_id, symbol.type);
+    return core::make_own<hir::VariableExpression>(expression.span, *symbol_id, symbol.type);
 }
 
 TypeId SemanticAnalyzer::resolve_type(const ast::Expression &expression) const

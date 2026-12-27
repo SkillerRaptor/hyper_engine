@@ -23,7 +23,7 @@ Engine::Engine()
 {
     const std::chrono::time_point<std::chrono::steady_clock> start_time = std::chrono::steady_clock::now();
 
-    m_window = std::make_unique<platform::Window>("HyperEngine", 1280, 720);
+    m_window = core::make_own<platform::Window>("HyperEngine", 1280, 720);
     m_graphics_device = rhi::GraphicsDevice::create(rhi::GraphicsApi::Vulkan, *m_window);
 
     constexpr std::string_view source = R"(
@@ -132,7 +132,7 @@ void Engine::compile(const File &file, const bool dump)
     const std::chrono::time_point<std::chrono::steady_clock> parsing_start_time = std::chrono::steady_clock::now();
 
     script::Parser parser(diagnostic_engine, tokens);
-    std::unique_ptr<script::ast::Node> ast = parser.parse();
+    core::OwnPtr<script::ast::Node> ast = parser.parse();
     if (diagnostic_engine.has_errors()) {
         renderer.render_all(diagnostic_engine.diagnostics());
         return;

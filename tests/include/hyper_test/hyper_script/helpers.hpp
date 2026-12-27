@@ -7,12 +7,12 @@
 #pragma once
 
 #include <initializer_list>
-#include <memory>
 #include <span>
 #include <string>
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <hyper_core/own_ptr.hpp>
 #include <hyper_script/compiler/ast.hpp>
 #include <hyper_script/compiler/diagnostics.hpp>
 #include <hyper_script/compiler/semantic_analyzer.hpp>
@@ -72,16 +72,15 @@ public:
         return require_node<T>(*m_ast);
     }
 
-    template <typename NodeType>
+    template <typename T>
     void require_child_kinds(
-        const std::vector<std::unique_ptr<NodeType>> &nodes, const std::initializer_list<ast::NodeKind> expected) const
+        const std::vector<core::NonNullOwnPtr<T>> &nodes, const std::initializer_list<ast::NodeKind> expected) const
     {
         REQUIRE(nodes.size() == expected.size());
 
         usize index = 0;
         for (const ast::NodeKind kind : expected) {
             CAPTURE(index);
-            REQUIRE(nodes[index] != nullptr);
             CHECK(nodes[index]->kind == kind);
             ++index;
         }
@@ -96,7 +95,7 @@ public:
     {
         const ast::CompoundStatement &body = require_body(function_index);
         REQUIRE(index < body.statements.size());
-        return require_node<T>(body.statements[index].get());
+        return require_node<T>(body.statements[index].as_ptr());
     }
 
     const ast::Expression &require_expression() const;
@@ -126,7 +125,7 @@ private:
     SourceId m_source_id;
 
     std::vector<Token> m_tokens;
-    std::unique_ptr<ast::Node> m_ast = nullptr;
+    core::OwnPtr<ast::Node> m_ast = nullptr;
 
     bool m_lexed = false;
     bool m_parsed = false;

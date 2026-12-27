@@ -6,8 +6,7 @@
 
 #pragma once
 
-#include <memory>
-
+#include <hyper_core/own_ptr.hpp>
 #include <hyper_core/types.hpp>
 #include <hyper_platform/forward.hpp>
 
@@ -25,7 +24,7 @@ protected:
     static constexpr u32 s_frames_in_flight = 3;
 
 public:
-    static std::unique_ptr<GraphicsDevice> create(GraphicsApi, const platform::Window &);
+    static core::OwnPtr<GraphicsDevice> create(GraphicsApi, const platform::Window &);
     virtual ~GraphicsDevice() = default;
 
     Buffer *create_buffer(const BufferDescriptor &);

@@ -22,11 +22,11 @@
 
 namespace he::rhi {
 
-std::unique_ptr<GraphicsDevice> GraphicsDevice::create(const GraphicsApi graphics_api, const platform::Window &window)
+core::OwnPtr<GraphicsDevice> GraphicsDevice::create(const GraphicsApi graphics_api, const platform::Window &window)
 {
     switch (graphics_api) {
     case GraphicsApi::Vulkan:
-        return std::make_unique<VulkanGraphicsDevice>(window);
+        return core::make_own<VulkanGraphicsDevice>(window);
     default:
         HE_UNREACHABLE();
     }
