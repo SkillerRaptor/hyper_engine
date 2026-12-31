@@ -6,7 +6,8 @@
 
 set(SOURCES
         src/hyper_core/filesystem.cpp
-        src/hyper_core/logger.cpp)
+        src/hyper_core/logger.cpp
+        src/hyper_core/result.cpp)
 
 set(HEADERS
         include/hyper_core/assertion.hpp
@@ -19,6 +20,7 @@ set(HEADERS
         include/hyper_core/prerequisites.hpp
         include/hyper_core/ref_counted.hpp
         include/hyper_core/ref_ptr.hpp
+        include/hyper_core/result.hpp
         include/hyper_core/types.hpp)
 
 he_add_library(hyper_core)
