@@ -20,6 +20,11 @@ function(he_enable_cache)
                 "Using custom compiler cache system: '${CACHE_OPTION}', explicitly supported entries are ${CACHE_OPTION_VALUES}")
     endif ()
 
+    if (MSVC)
+        set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<$<CONFIG:Debug,RelWithDebInfo>:Embedded>")
+        cmake_policy(SET CMP0141 NEW)
+    endif ()
+
     find_program(CACHE_BINARY NAMES ${CACHE_OPTION_VALUES})
     if (CACHE_BINARY)
         message(STATUS "${CACHE_BINARY} found and enabled")
@@ -29,11 +34,6 @@ function(he_enable_cache)
         set(CMAKE_C_COMPILER_LAUNCHER
                 ${CACHE_BINARY}
                 CACHE FILEPATH "C compiler cache used")
-
-        if (MSVC)
-            set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<$<CONFIG:Debug,RelWithDebInfo>:Embedded>")
-            cmake_policy(SET CMP0141 NEW)
-        endif ()
     else ()
         message(WARNING "${CACHE_OPTION} is enabled but was not found. Not using it")
     endif ()
