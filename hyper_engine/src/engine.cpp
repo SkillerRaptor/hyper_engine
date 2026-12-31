@@ -6,10 +6,9 @@
 
 #include "engine.hpp"
 
-#include <chrono>
-
 #include <hyper_core/assertion.hpp>
 #include <hyper_core/logger.hpp>
+#include <hyper_core/scoped_timer.hpp>
 #include <hyper_script/compiler/debug.hpp>
 #include <hyper_script/compiler/diagnostics.hpp>
 #include <hyper_script/compiler/lexer.hpp>
@@ -21,7 +20,9 @@ namespace he {
 
 core::Result<Engine> Engine::create()
 {
-    const std::chrono::time_point<std::chrono::steady_clock> start_time = std::chrono::steady_clock::now();
+    const core::ScopedTimer initialize_timer([](const core::ScopedTimer::Duration &duration) {
+        HE_INFO("Completed engine initialization (time={:.2}s)", duration.count());
+    });
 
     core::Result<core::NonNullOwnPtr<platform::Window>> window = platform::Window::create("HyperEngine", 1280, 720);
     HE_TRY_WITH_CTX(window, "Failed to create window");
@@ -46,11 +47,6 @@ core::Result<Engine> Engine::create()
             .source = std::string(source),
         },
         false);
-
-    const std::chrono::time_point<std::chrono::steady_clock> end_time = std::chrono::steady_clock::now();
-    const std::chrono::duration<f32> elapsed_seconds = end_time - start_time;
-
-    HE_INFO("Completed engine initialization (time={:.2}s)", elapsed_seconds.count());
 
     return Engine(std::move(window.value()), std::move(graphics_device.value()));
 }

@@ -21,6 +21,7 @@ set(HEADERS
         include/hyper_core/ref_counted.hpp
         include/hyper_core/ref_ptr.hpp
         include/hyper_core/result.hpp
+        include/hyper_core/scoped_timer.hpp
         include/hyper_core/types.hpp)
 
 he_add_library(hyper_core)
