@@ -13,6 +13,8 @@ CPMAddPackage(
         NAME Catch2
         GITHUB_REPOSITORY catchorg/Catch2
         GIT_TAG v3.16.1
+        SYSTEM YES
+        EXCLUDE_FROM_ALL YES
         OPTIONS
         "CATCH_INSTALL_DOCS OFF"
         "CATCH_INSTALL_EXTRAS ON"
@@ -49,6 +51,8 @@ CPMAddPackage(
         NAME fastgltf
         GITHUB_REPOSITORY spnda/fastgltf
         GIT_TAG v1.0.3
+        SYSTEM YES
+        EXCLUDE_FROM_ALL YES
         OPTIONS
         "FASTGLTF_USE_64BIT_FLOAT OFF"
         "FASTGLTF_ENABLE_CPP_MODULES OFF"
@@ -71,6 +75,8 @@ CPMAddPackage(
         NAME fmt
         GITHUB_REPOSITORY fmtlib/fmt
         GIT_TAG 12.2.1
+        SYSTEM YES
+        EXCLUDE_FROM_ALL YES
         OPTIONS
         "FMT_DOC OFF"
         "FMT_INSTALL OFF"
@@ -91,6 +97,8 @@ CPMAddPackage(
         NAME glm
         GITHUB_REPOSITORY g-truc/glm
         GIT_TAG 1.0.3
+        SYSTEM YES
+        EXCLUDE_FROM_ALL YES
         OPTIONS
         "GLM_BUILD_LIBRARY OFF"
         "GLM_BUILD_TESTS OFF"
@@ -117,6 +125,8 @@ CPMAddPackage(
         NAME meshoptimizer
         GITHUB_REPOSITORY zeux/meshoptimizer
         GIT_TAG v1.3
+        SYSTEM YES
+        EXCLUDE_FROM_ALL YES
         OPTIONS
         "MESHOPT_BUILD_DEMO OFF"
         "MESHOPT_BUILD_GLTFPACK OFF"
@@ -132,6 +142,8 @@ CPMAddPackage(
         NAME SDL
         GITHUB_REPOSITORY libsdl-org/SDL
         GIT_TAG release-3.4.22
+        SYSTEM YES
+        EXCLUDE_FROM_ALL YES
         OPTIONS
         "SDL_SHARED OFF"
         "SDL_STATIC ON"
@@ -180,6 +192,8 @@ CPMAddPackage(
         NAME volk
         GITHUB_REPOSITORY zeux/volk
         GIT_TAG 1.4.350
+        SYSTEM YES
+        EXCLUDE_FROM_ALL YES
         OPTIONS
         "VOLK_PULL_IN_VULKAN ON"
         "VOLK_INSTALL OFF"
@@ -193,6 +207,8 @@ CPMAddPackage(
         NAME VulkanMemoryAllocator
         GITHUB_REPOSITORY GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator
         GIT_TAG v3.5.0
+        SYSTEM YES
+        EXCLUDE_FROM_ALL YES
         OPTIONS
         "VMA_ENABLE_INSTALL OFF"
         "VMA_BUILD_DOCUMENTATION OFF"
