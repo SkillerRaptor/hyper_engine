@@ -131,4 +131,10 @@ OwnPtr<T> make_own(Args &&...args)
     return OwnPtr<T>(new T(std::forward<Args>(args)...));
 }
 
+template <typename T>
+OwnPtr<T> adopt_own(T *ptr)
+{
+    return OwnPtr<T>(ptr);
+}
+
 } // namespace he::core

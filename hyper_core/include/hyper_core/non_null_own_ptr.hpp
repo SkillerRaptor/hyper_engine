@@ -98,4 +98,11 @@ NonNullOwnPtr<T> make_non_null_own(Args &&...args)
     return NonNullOwnPtr<T>(new T(std::forward<Args>(args)...));
 }
 
+template <typename T>
+NonNullOwnPtr<T> adopt_non_null_own(T *ptr)
+{
+    HE_ASSERT(ptr != nullptr);
+    return NonNullOwnPtr<T>(ptr);
+}
+
 } // namespace he::core

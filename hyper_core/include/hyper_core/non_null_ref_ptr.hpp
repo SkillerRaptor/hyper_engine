@@ -119,4 +119,16 @@ private:
     T *m_ptr = nullptr;
 };
 
+template <typename T, typename... Args>
+NonNullRefPtr<T> make_non_null_ref(Args &&...args)
+{
+    return NonNullRefPtr<T>(new T(std::forward<Args>(args)...));
+}
+
+template <typename T>
+NonNullRefPtr<T> adopt_non_null_ref(T *ptr)
+{
+    return NonNullRefPtr<T>(ptr);
+}
+
 } // namespace he::core

@@ -26,7 +26,7 @@ private:
     static constexpr const char *s_swapchain_extension = VK_KHR_SWAPCHAIN_EXTENSION_NAME;
 
 public:
-    explicit VulkanGraphicsDevice(const platform::Window &);
+    static core::Result<core::NonNullOwnPtr<GraphicsDevice>> create(const platform::Window &);
     ~VulkanGraphicsDevice() override;
 
 protected:
@@ -59,6 +59,10 @@ protected:
     void destroy_render_pipeline_impl(RenderPipeline *) override;
 
 private:
+    VulkanGraphicsDevice() = default;
+
+    core::Result<void> initialize(const platform::Window &);
+
     void create_instance();
     static bool check_validation_layer_support();
 

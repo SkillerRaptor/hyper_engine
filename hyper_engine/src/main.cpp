@@ -18,8 +18,13 @@ int main()
 
     // TODO: Parse command line arguments
 
-    he::Engine engine;
-    engine.run();
+    he::core::Result<he::Engine> engine = he::Engine::create();
+    if (!engine.has_value()) {
+        engine.error().print();
+        return EXIT_FAILURE;
+    }
+
+    engine->run();
 
     return EXIT_SUCCESS;
 }

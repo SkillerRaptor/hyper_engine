@@ -14,36 +14,41 @@
 
 namespace he::platform {
 
-Window::Window(const std::string_view title, const u32 width, const u32 height)
+core::Result<core::NonNullOwnPtr<Window>>
+    Window::create(const std::string_view title, const u32 width, const u32 height)
 {
-    HE_ASSERT(!title.empty());
     HE_ASSERT(width > 0);
     HE_ASSERT(height > 0);
 
+    // TODO: Move this out of window construction
     if (SDL_WasInit(SDL_INIT_VIDEO) == 0 && !SDL_Init(SDL_INIT_VIDEO)) {
-        HE_PANIC("Failed to initialize SDL: '{}'", SDL_GetError());
+        return HE_ERR("Failed to initialize SDL: '{}'", SDL_GetError());
     }
 
-    m_native_handle = SDL_CreateWindow(
+    SDL_Window *native_handle = SDL_CreateWindow(
         title.data(),
         static_cast<i32>(width),
         static_cast<i32>(height),
         SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_VULKAN);
-    if (m_native_handle == nullptr) {
-        HE_PANIC("Failed to create SDL window: '{}'", SDL_GetError());
+    if (native_handle == nullptr) {
+        return HE_ERR("Failed to create SDL window: '{}'", SDL_GetError());
     }
 
     HE_INFO("Created window (title='{}', width={}, height={})", title, width, height);
+
+    return core::adopt_non_null_own(new Window(native_handle));
 }
 
 Window::~Window()
 {
-    if (m_native_handle) {
-        SDL_DestroyWindow(m_native_handle);
-        SDL_Quit();
-
-        HE_INFO("Destroyed window");
+    if (!m_native_handle) {
+        return;
     }
+
+    SDL_DestroyWindow(m_native_handle);
+    SDL_Quit();
+
+    HE_INFO("Destroyed window");
 }
 
 Window::Window(Window &&other) noexcept
@@ -76,12 +81,7 @@ void Window::update()
     }
 }
 
-void Window::set_title(const std::string_view title)
-{
-    HE_ASSERT(!title.empty());
-
-    SDL_SetWindowTitle(m_native_handle, title.data());
-}
+void Window::set_title(const std::string_view title) { SDL_SetWindowTitle(m_native_handle, title.data()); }
 
 std::string_view Window::title() const { return SDL_GetWindowTitle(m_native_handle); }
 
@@ -117,4 +117,4 @@ bool Window::is_resizable() const
     return (flags & SDL_WINDOW_RESIZABLE) == SDL_WINDOW_RESIZABLE;
 }
 
-} // namespace he
+} // namespace he::platform

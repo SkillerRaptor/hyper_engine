@@ -19,36 +19,24 @@
 
 namespace he {
 
-Engine::Engine()
+core::Result<Engine> Engine::create()
 {
     const std::chrono::time_point<std::chrono::steady_clock> start_time = std::chrono::steady_clock::now();
 
-    m_window = core::make_own<platform::Window>("HyperEngine", 1280, 720);
-    m_graphics_device = rhi::GraphicsDevice::create(rhi::GraphicsApi::Vulkan, *m_window);
+    core::Result<core::NonNullOwnPtr<platform::Window>> window = platform::Window::create("HyperEngine", 1280, 720);
+    HE_TRY_WITH_CTX(window, "Failed to create window");
+
+    core::Result<core::NonNullOwnPtr<rhi::GraphicsDevice>> graphics_device
+        = rhi::GraphicsDevice::create(rhi::GraphicsApi::Vulkan, *window.value());
+    HE_TRY_WITH_CTX(graphics_device, "Failed to create graphics device");
 
     constexpr std::string_view source = R"(
         def print(value: i32) {
         }
 
         def foo() {
-            let a = 0;
-            let b = a + 10;
-            let c = a + b;
-            let d = a + b + c;
-
             let x = 10;
-            let y = 20;
             print(x);
-            print(y);
-
-            let z = 0;
-            if (x > y) {
-              z = x - y;
-            } else {
-              z = x + y;
-            }
-
-            print(z);
         }
     )";
 
@@ -63,6 +51,8 @@ Engine::Engine()
     const std::chrono::duration<f32> elapsed_seconds = end_time - start_time;
 
     HE_INFO("Completed engine initialization (time={:.2}s)", elapsed_seconds.count());
+
+    return Engine(std::move(window.value()), std::move(graphics_device.value()));
 }
 
 void Engine::run()

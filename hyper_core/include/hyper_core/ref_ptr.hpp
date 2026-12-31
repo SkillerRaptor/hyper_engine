@@ -176,4 +176,16 @@ private:
     T *m_ptr = nullptr;
 };
 
+template <typename T, typename... Args>
+RefPtr<T> make_ref(Args &&...args)
+{
+    return RefPtr<T>(new T(std::forward<Args>(args)...));
+}
+
+template <typename T>
+RefPtr<T> adopt_ref(T *ptr)
+{
+    return RefPtr<T>(ptr);
+}
+
 } // namespace he::core

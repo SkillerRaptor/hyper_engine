@@ -11,6 +11,7 @@
 #include <vk_mem_alloc.h>
 
 #include <SDL3/SDL_vulkan.h>
+#include <vulkan/vk_enum_string_helper.h>
 
 #include <hyper_core/assertion.hpp>
 #include <hyper_core/logger.hpp>
@@ -28,9 +29,19 @@
 
 namespace he::rhi {
 
-VulkanGraphicsDevice::VulkanGraphicsDevice(const platform::Window &window)
+core::Result<core::NonNullOwnPtr<GraphicsDevice>> VulkanGraphicsDevice::create(const platform::Window &window)
 {
-    HE_VK_CHECK(volkInitialize());
+    core::NonNullOwnPtr<VulkanGraphicsDevice> graphics_device = core::adopt_non_null_own(new VulkanGraphicsDevice());
+    HE_TRY_WITH_CTX(graphics_device->initialize(window), "Failed to initialize vulkan graphics device");
+    return graphics_device;
+}
+
+core::Result<void> VulkanGraphicsDevice::initialize(const platform::Window &window)
+{
+    // TODO: Replace this with a macro
+    if (const VkResult result = volkInitialize(); result != VK_SUCCESS) {
+        return HE_ERR("Failed to initialize volk: '{}'", string_VkResult(result));
+    }
 
     create_instance();
     choose_physical_device();
@@ -67,31 +78,37 @@ VulkanGraphicsDevice::VulkanGraphicsDevice(const platform::Window &window)
         VK_VERSION_MAJOR(properties.apiVersion),
         VK_VERSION_MINOR(properties.apiVersion),
         VK_VERSION_PATCH(properties.apiVersion));
+
+    return { };
 }
 
 VulkanGraphicsDevice::~VulkanGraphicsDevice()
 {
-    vkDestroyDescriptorSetLayout(m_device, m_sampler_layout, nullptr);
-    vkDestroyDescriptorSetLayout(m_device, m_storage_image_layout, nullptr);
-    vkDestroyDescriptorSetLayout(m_device, m_sampled_image_layout, nullptr);
-    vkDestroyDescriptorSetLayout(m_device, m_storage_buffer_layout, nullptr);
-    vkDestroyDescriptorPool(m_device, m_descriptor_pool, nullptr);
+    if (m_device != VK_NULL_HANDLE) {
+        vkDestroyDescriptorSetLayout(m_device, m_sampler_layout, nullptr);
+        vkDestroyDescriptorSetLayout(m_device, m_storage_image_layout, nullptr);
+        vkDestroyDescriptorSetLayout(m_device, m_sampled_image_layout, nullptr);
+        vkDestroyDescriptorSetLayout(m_device, m_storage_buffer_layout, nullptr);
+        vkDestroyDescriptorPool(m_device, m_descriptor_pool, nullptr);
 
-    for (const VkImageView image_view : m_swapchain_image_views) {
-        vkDestroyImageView(m_device, image_view, nullptr);
+        for (const VkImageView image_view : m_swapchain_image_views) {
+            vkDestroyImageView(m_device, image_view, nullptr);
+        }
+
+        vkDestroySwapchainKHR(m_device, m_swapchain, nullptr);
+        vkDestroySurfaceKHR(m_instance, m_surface, nullptr);
+
+        vmaDestroyAllocator(m_allocator);
+        vkDestroyDevice(m_device, nullptr);
     }
-
-    vkDestroySwapchainKHR(m_device, m_swapchain, nullptr);
-    vkDestroySurfaceKHR(m_instance, m_surface, nullptr);
-
-    vmaDestroyAllocator(m_allocator);
-    vkDestroyDevice(m_device, nullptr);
 
     if (m_debug_messenger != VK_NULL_HANDLE) {
         vkDestroyDebugUtilsMessengerEXT(m_instance, m_debug_messenger, nullptr);
     }
 
-    vkDestroyInstance(m_instance, nullptr);
+    if (m_instance != VK_NULL_HANDLE) {
+        vkDestroyInstance(m_instance, nullptr);
+    }
 
     HE_INFO("Destroyed graphics device");
 }

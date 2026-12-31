@@ -22,32 +22,7 @@ struct Error {
 };
 
 template <typename T>
-class Result : public std::expected<T, Error> {
-private:
-    using Base = std::expected<T, Error>;
-
-public:
-    using Base::Base;
-
-    Result context(std::string text)
-    {
-        if (!this->has_value()) {
-            this->error().contexts.push_back(std::move(text));
-        }
-
-        return std::move(*this);
-    }
-
-    template <typename F>
-    Result with_context(F &&make_context)
-    {
-        if (!this->has_value()) {
-            this->error().contexts.push_back(std::forward<F>(make_context)());
-        }
-
-        return std::move(*this);
-    }
-};
+using Result = std::expected<T, Error>;
 
 #define HE_ERR(message, ...) ::std::unexpected(::he::core::Error { ::fmt::format(message __VA_OPT__(, ) __VA_ARGS__) })
 
@@ -55,6 +30,15 @@ public:
     do {                                                            \
         auto &&_result = (expression);                              \
         if (!_result.has_value()) [[unlikely]] {                    \
+            return ::std::unexpected(::std::move(_result.error())); \
+        }                                                           \
+    } while (false)
+
+#define HE_TRY_WITH_CTX(expression, context)                        \
+    do {                                                            \
+        auto &&_result = (expression);                              \
+        if (!_result.has_value()) [[unlikely]] {                    \
+            _result.error().contexts.push_back(context);            \
             return ::std::unexpected(::std::move(_result.error())); \
         }                                                           \
     } while (false)

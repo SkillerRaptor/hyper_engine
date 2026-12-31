@@ -21,13 +21,11 @@ void Error::print() const
     HE_ERROR("");
     HE_ERROR("Caused by:");
 
-    usize i = 0;
-    for (auto it = contexts.rbegin() + 1; it != contexts.rend(); ++it) {
-        HE_ERROR("  {}: {}", i, *it);
-        ++i;
+    for (usize i = contexts.size() - 1; i > 0; --i) {
+        HE_ERROR("  {}: {}", contexts.size() - 1 - i, contexts[i - 1]);
     }
 
-    HE_ERROR("  {}: {}", i, message);
+    HE_ERROR("  {}: {}", contexts.size() - 1, message);
 }
 
 } // namespace he::core
