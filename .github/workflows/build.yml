@@ -36,8 +36,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
-        with:
-          autocrlf: false
 
       - name: Update environment
         if: runner.os != 'Windows'
