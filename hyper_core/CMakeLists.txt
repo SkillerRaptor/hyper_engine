@@ -14,8 +14,11 @@ set(HEADERS
         include/hyper_core/filesystem.hpp
         include/hyper_core/logger.hpp
         include/hyper_core/non_null_own_ptr.hpp
+        include/hyper_core/non_null_ref_ptr.hpp
         include/hyper_core/own_ptr.hpp
         include/hyper_core/prerequisites.hpp
+        include/hyper_core/ref_counted.hpp
+        include/hyper_core/ref_ptr.hpp
         include/hyper_core/types.hpp)
 
 he_add_library(hyper_core)

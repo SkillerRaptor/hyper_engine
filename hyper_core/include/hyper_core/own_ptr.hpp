@@ -18,11 +18,7 @@ template <typename T>
 class OwnPtr {
 public:
     OwnPtr() = default;
-
-    OwnPtr(std::nullptr_t)
-        : m_ptr(nullptr)
-    {
-    }
+    OwnPtr(std::nullptr_t) { }
 
     explicit OwnPtr(T *ptr)
         : m_ptr(ptr)
@@ -41,7 +37,7 @@ public:
 
     template <typename U>
         requires std::is_convertible_v<U *, T *>
-    OwnPtr(OwnPtr<U> &&other)
+    OwnPtr(OwnPtr<U> &&other) noexcept
         : m_ptr(other.leak())
     {
     }
@@ -55,7 +51,7 @@ public:
 
     template <typename U>
         requires std::is_convertible_v<U *, T *>
-    OwnPtr &operator=(OwnPtr<U> &&other)
+    OwnPtr &operator=(OwnPtr<U> &&other) noexcept
     {
         OwnPtr ptr(std::move(other));
         ptr.swap(*this);
@@ -63,9 +59,8 @@ public:
     }
 
     template <typename U>
-
         requires std::is_convertible_v<U *, T *>
-    OwnPtr(NonNullOwnPtr<U> &&other)
+    OwnPtr(NonNullOwnPtr<U> &&other) noexcept
         : m_ptr(other.leak())
     {
         HE_ASSERT(m_ptr != nullptr);
@@ -73,21 +68,12 @@ public:
 
     template <typename U>
         requires std::is_convertible_v<U *, T *>
-    OwnPtr &operator=(NonNullOwnPtr<U> &&other)
+    OwnPtr &operator=(NonNullOwnPtr<U> &&other) noexcept
     {
         OwnPtr ptr(std::move(other));
         ptr.swap(*this);
-        HE_ASSERT(m_ptr != nullptr);
         return *this;
     }
-
-    OwnPtr &operator=(std::nullptr_t)
-    {
-        clear();
-        return *this;
-    }
-
-    OwnPtr &operator=(T *) = delete;
 
     void swap(OwnPtr &other) noexcept { std::swap(m_ptr, other.m_ptr); }
 
@@ -114,21 +100,25 @@ public:
 
     explicit operator bool() const { return m_ptr != nullptr; }
 
-    bool operator==(std::nullptr_t) const { return m_ptr == nullptr; }
     bool operator==(const T *other) const { return m_ptr == other; }
 
     template <typename U>
     bool operator==(const OwnPtr<U> &other) const
     {
-        return m_ptr == other.ptr();
+        return m_ptr == other.as_ptr();
+    }
+
+    template <typename U>
+    bool operator==(const NonNullOwnPtr<U> &other) const
+    {
+        return m_ptr == other.as_ptr();
     }
 
 private:
     void clear()
     {
-        static_assert(sizeof(T) > 0, "T has to be complete");
-        const T *ptr = std::exchange(m_ptr, nullptr);
-        delete ptr;
+        static_assert(sizeof(T) > 0);
+        delete std::exchange(m_ptr, nullptr);
     }
 
 private:

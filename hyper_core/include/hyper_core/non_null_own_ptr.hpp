@@ -16,7 +16,6 @@ namespace he::core {
 template <typename T>
 class NonNullOwnPtr {
 public:
-    NonNullOwnPtr() = delete;
     NonNullOwnPtr(std::nullptr_t) = delete;
 
     explicit NonNullOwnPtr(T *ptr)
@@ -38,7 +37,7 @@ public:
 
     template <typename U>
         requires std::is_convertible_v<U *, T *>
-    NonNullOwnPtr(NonNullOwnPtr<U> &&other)
+    NonNullOwnPtr(NonNullOwnPtr<U> &&other) noexcept
         : m_ptr(other.leak())
     {
         HE_ASSERT(m_ptr != nullptr);
@@ -53,16 +52,12 @@ public:
 
     template <typename U>
         requires std::is_convertible_v<U *, T *>
-    NonNullOwnPtr &operator=(NonNullOwnPtr<U> &&other)
+    NonNullOwnPtr &operator=(NonNullOwnPtr<U> &&other) noexcept
     {
         NonNullOwnPtr ptr(std::move(other));
         ptr.swap(*this);
         return *this;
     }
-
-    NonNullOwnPtr &operator=(std::nullptr_t) = delete;
-
-    NonNullOwnPtr &operator=(T *) = delete;
 
     void swap(NonNullOwnPtr &other) noexcept { std::swap(m_ptr, other.m_ptr); }
 
@@ -89,9 +84,8 @@ public:
 private:
     void clear()
     {
-        static_assert(sizeof(T) > 0, "T has to be complete");
-        const T *ptr = std::exchange(m_ptr, nullptr);
-        delete ptr;
+        static_assert(sizeof(T) > 0);
+        delete std::exchange(m_ptr, nullptr);
     }
 
 private:
