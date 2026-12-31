@@ -17,9 +17,7 @@ namespace he::core::fs {
 
 Result<std::vector<u8>> read_to_bytes(const std::string_view path)
 {
-    if (path.empty()) {
-        return HE_ERR("Failed to read file with no path given");
-    }
+    HE_ASSERT(!path.empty());
 
     const std::filesystem::path file_path(path);
     if (!std::filesystem::exists(file_path)) {
@@ -43,11 +41,9 @@ Result<std::vector<u8>> read_to_bytes(const std::string_view path)
     return buffer;
 }
 
-Result<std::string> read_to_string(std::string_view path)
+Result<std::string> read_to_string(const std::string_view path)
 {
-    if (path.empty()) {
-        return HE_ERR("Failed to read file with no path given");
-    }
+    HE_ASSERT(!path.empty());
 
     const std::filesystem::path file_path(path);
     if (!std::filesystem::exists(file_path)) {
