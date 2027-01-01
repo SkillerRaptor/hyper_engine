@@ -91,4 +91,16 @@ void log(const Level level, const std::string_view message)
     }
 }
 
+void info(const std::string_view message) { log(Level::Info, message); }
+
+void warn(const std::string_view message) { log(Level::Warning, message); }
+
+void error(const std::string_view message) { log(Level::Error, message); }
+
+void fatal(const std::string_view message) { log(Level::Fatal, message); }
+
+void debug(const std::string_view message) { log(Level::Debug, message); }
+
+void trace(const std::string_view message) { log(Level::Trace, message); }
+
 } // namespace he::core::logger
