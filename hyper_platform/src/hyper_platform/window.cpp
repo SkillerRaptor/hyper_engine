@@ -51,20 +51,6 @@ Window::~Window()
     HE_INFO("Destroyed window");
 }
 
-Window::Window(Window &&other) noexcept
-    : m_native_handle(std::exchange(other.m_native_handle, nullptr))
-{
-}
-
-Window &Window::operator=(Window &&other) noexcept
-{
-    if (this != &other) {
-        m_native_handle = std::exchange(other.m_native_handle, nullptr);
-    }
-
-    return *this;
-}
-
 void Window::update()
 {
     SDL_Event event = { };

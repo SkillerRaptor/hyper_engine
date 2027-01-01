@@ -24,8 +24,16 @@ public:
     Window(const Window &) = delete;
     Window &operator=(const Window &) = delete;
 
-    Window(Window &&) noexcept;
-    Window &operator=(Window &&) noexcept;
+    Window(Window &&other) noexcept
+        : m_native_handle(std::exchange(other.m_native_handle, nullptr))
+    {
+    }
+
+    Window &operator=(Window &&other) noexcept
+    {
+        std::swap(m_native_handle, other.m_native_handle);
+        return *this;
+    }
 
     void update();
 
