@@ -10,6 +10,7 @@
 #include <string_view>
 
 #include <hyper_core/bit_flags.hpp>
+#include <hyper_core/ref_counted.hpp>
 
 #include "hyper_rhi/types.hpp"
 
@@ -25,7 +26,7 @@ enum class TextureUsage : u8 {
 
 struct TextureDescriptor {
     std::optional<std::string_view> label = std::nullopt;
-    Extent2d extent = { };
+    Extent2d extent;
     u32 mip_levels = 1;
     u32 array_layers = 1;
     u32 sample_count = 1;
@@ -34,7 +35,7 @@ struct TextureDescriptor {
     core::BitFlags<TextureUsage> usage = TextureUsage::None;
 };
 
-class Texture {
+class Texture : public core::RefCounted {
 public:
     explicit Texture(const TextureDescriptor &desc)
         : m_extent(desc.extent)
@@ -47,8 +48,6 @@ public:
     {
     }
 
-    virtual ~Texture() = default;
-
     Extent2d extent() const { return m_extent; }
     u32 mip_levels() const { return m_mip_levels; }
     u32 array_layers() const { return m_array_layers; }
@@ -58,13 +57,13 @@ public:
     core::BitFlags<TextureUsage> usage() const { return m_usage; }
 
 private:
-    Extent2d m_extent = { };
-    u32 m_mip_levels = 1;
-    u32 m_array_layers = 1;
-    u32 m_sample_count = 1;
-    Format m_format = Format::None;
-    Dimension m_dimension = Dimension::D2;
-    core::BitFlags<TextureUsage> m_usage = TextureUsage::None;
+    Extent2d m_extent;
+    u32 m_mip_levels;
+    u32 m_array_layers;
+    u32 m_sample_count;
+    Format m_format;
+    Dimension m_dimension;
+    core::BitFlags<TextureUsage> m_usage;
 };
 
 } // namespace he::rhi

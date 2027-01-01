@@ -9,11 +9,15 @@ set(SOURCES
         src/hyper_rhi/vulkan/vulkan_buffer.cpp
         src/hyper_rhi/vulkan/vulkan_compute_pipeline.cpp
         src/hyper_rhi/vulkan/vulkan_conversion.cpp
+        src/hyper_rhi/vulkan/vulkan_descriptors.cpp
+        src/hyper_rhi/vulkan/vulkan_device.cpp
         src/hyper_rhi/vulkan/vulkan_graphics_device.cpp
+        src/hyper_rhi/vulkan/vulkan_instance.cpp
         src/hyper_rhi/vulkan/vulkan_pipeline_layout.cpp
         src/hyper_rhi/vulkan/vulkan_render_pipeline.cpp
         src/hyper_rhi/vulkan/vulkan_sampler.cpp
         src/hyper_rhi/vulkan/vulkan_shader.cpp
+        src/hyper_rhi/vulkan/vulkan_surface.cpp
         src/hyper_rhi/vulkan/vulkan_texture.cpp
         src/hyper_rhi/vulkan/vulkan_texture_view.cpp)
 
@@ -32,12 +36,16 @@ set(HEADERS
         include/hyper_rhi/vulkan/vulkan_buffer.hpp
         include/hyper_rhi/vulkan/vulkan_compute_pipeline.hpp
         include/hyper_rhi/vulkan/vulkan_conversion.hpp
+        include/hyper_rhi/vulkan/vulkan_descriptors.hpp
+        include/hyper_rhi/vulkan/vulkan_device.hpp
         include/hyper_rhi/vulkan/vulkan_graphics_device.hpp
+        include/hyper_rhi/vulkan/vulkan_instance.hpp
         include/hyper_rhi/vulkan/vulkan_macros.hpp
         include/hyper_rhi/vulkan/vulkan_pipeline_layout.hpp
         include/hyper_rhi/vulkan/vulkan_render_pipeline.hpp
         include/hyper_rhi/vulkan/vulkan_sampler.hpp
         include/hyper_rhi/vulkan/vulkan_shader.hpp
+        include/hyper_rhi/vulkan/vulkan_surface.hpp
         include/hyper_rhi/vulkan/vulkan_texture.hpp
         include/hyper_rhi/vulkan/vulkan_texture_view.hpp)
 

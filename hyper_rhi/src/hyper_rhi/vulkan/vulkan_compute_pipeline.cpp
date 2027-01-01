@@ -12,11 +12,10 @@
 
 namespace he::rhi {
 
-VulkanComputePipeline::VulkanComputePipeline(const ComputePipelineDescriptor &desc, const VkDevice device)
-    : ComputePipeline(desc)
-    , m_device(device)
+core::Result<core::NonNullRefPtr<VulkanComputePipeline>>
+    VulkanComputePipeline::create(const ComputePipelineDescriptor &desc, const VulkanDevice &device)
 {
-    const VulkanShader *shader = static_cast<const VulkanShader *>(desc.shader);
+    const VulkanShader *shader = static_cast<const VulkanShader *>(desc.shader.as_ptr());
 
     const VkPipelineShaderStageCreateInfo pipeline_shader_stage_create_info = {
         .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
@@ -28,7 +27,7 @@ VulkanComputePipeline::VulkanComputePipeline(const ComputePipelineDescriptor &de
         .pSpecializationInfo = nullptr,
     };
 
-    const VulkanPipelineLayout *pipeline_layout = static_cast<const VulkanPipelineLayout *>(desc.layout);
+    const VulkanPipelineLayout *pipeline_layout = static_cast<const VulkanPipelineLayout *>(desc.layout.as_ptr());
 
     const VkComputePipelineCreateInfo create_info = {
         .sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO,
@@ -40,7 +39,12 @@ VulkanComputePipeline::VulkanComputePipeline(const ComputePipelineDescriptor &de
         .basePipelineIndex = -1,
     };
 
-    HE_VK_CHECK(vkCreateComputePipelines(m_device, VK_NULL_HANDLE, 1, &create_info, nullptr, &m_raw));
+    VkPipeline raw = VK_NULL_HANDLE;
+    HE_VK_CHECK(
+        vkCreateComputePipelines(device.device(), VK_NULL_HANDLE, 1, &create_info, nullptr, &raw),
+        "Failed to create vulkan compute pipeline");
+
+    return core::adopt_non_null_ref(new VulkanComputePipeline(desc, device.device(), raw));
 }
 
 VulkanComputePipeline::~VulkanComputePipeline() { vkDestroyPipeline(m_device, m_raw, nullptr); }

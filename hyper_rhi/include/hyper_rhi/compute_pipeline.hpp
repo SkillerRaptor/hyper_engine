@@ -9,17 +9,20 @@
 #include <optional>
 #include <string_view>
 
-#include "hyper_rhi/forward.hpp"
+#include <hyper_core/ref_counted.hpp>
+
+#include "hyper_rhi/pipeline_layout.hpp"
+#include "hyper_rhi/shader.hpp"
 
 namespace he::rhi {
 
 struct ComputePipelineDescriptor {
     std::optional<std::string_view> label = std::nullopt;
-    PipelineLayout *layout = nullptr;
-    Shader *shader = nullptr;
+    core::NonNullRefPtr<PipelineLayout> layout;
+    core::NonNullRefPtr<Shader> shader;
 };
 
-class ComputePipeline {
+class ComputePipeline : public core::RefCounted {
 public:
     explicit ComputePipeline(const ComputePipelineDescriptor &desc)
         : m_layout(desc.layout)
@@ -27,14 +30,12 @@ public:
     {
     }
 
-    virtual ~ComputePipeline() = default;
-
-    PipelineLayout *layout() const { return m_layout; }
-    Shader *shader() const { return m_shader; }
+    const core::NonNullRefPtr<PipelineLayout> &layout() const { return m_layout; }
+    const core::NonNullRefPtr<Shader> &shader() const { return m_shader; }
 
 private:
-    PipelineLayout *m_layout = nullptr;
-    Shader *m_shader = nullptr;
+    core::NonNullRefPtr<PipelineLayout> m_layout;
+    core::NonNullRefPtr<Shader> m_shader;
 };
 
-} // namespace he
+} // namespace he::rhi

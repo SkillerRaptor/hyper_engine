@@ -11,9 +11,8 @@
 
 namespace he::rhi {
 
-VulkanBuffer::VulkanBuffer(const BufferDescriptor &desc, const VmaAllocator allocator)
-    : Buffer(desc)
-    , m_allocator(allocator)
+core::Result<core::NonNullRefPtr<VulkanBuffer>>
+    VulkanBuffer::create(const BufferDescriptor &desc, const VulkanDevice &device)
 {
     const VkBufferCreateInfo create_info = {
         .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
@@ -39,17 +38,23 @@ VulkanBuffer::VulkanBuffer(const BufferDescriptor &desc, const VmaAllocator allo
         .priority = 0,
     };
 
-    HE_VK_CHECK(vmaCreateBuffer(m_allocator, &create_info, &allocation_create_info, &m_raw, &m_allocation, nullptr));
+    VkBuffer raw = VK_NULL_HANDLE;
+    VmaAllocation allocation = VK_NULL_HANDLE;
+    HE_VK_CHECK(
+        vmaCreateBuffer(device.allocator(), &create_info, &allocation_create_info, &raw, &allocation, nullptr),
+        "Failed to create vulkan buffer");
 
     if (!desc.initial_data.empty()) {
         void *ptr = nullptr;
-        HE_VK_CHECK(vmaMapMemory(m_allocator, m_allocation, &ptr));
+        HE_VK_CHECK(vmaMapMemory(device.allocator(), allocation, &ptr), "Failed to map vulkan buffer memory");
         memcpy(ptr, desc.initial_data.data(), desc.initial_data.size());
-        vmaFlushAllocation(m_allocator, m_allocation, 0, VK_WHOLE_SIZE);
-        vmaUnmapMemory(m_allocator, m_allocation);
+        vmaFlushAllocation(device.allocator(), allocation, 0, VK_WHOLE_SIZE);
+        vmaUnmapMemory(device.allocator(), allocation);
     }
+
+    return core::adopt_non_null_ref(new VulkanBuffer(desc, device.allocator(), raw, allocation));
 }
 
 VulkanBuffer::~VulkanBuffer() { vmaDestroyBuffer(m_allocator, m_raw, m_allocation); }
 
-} // namespace he
+} // namespace he::rhi

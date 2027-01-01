@@ -11,6 +11,7 @@
 #include <string_view>
 
 #include <hyper_core/bit_flags.hpp>
+#include <hyper_core/ref_counted.hpp>
 
 #include "hyper_rhi/types.hpp"
 
@@ -32,7 +33,7 @@ struct BufferDescriptor {
     std::span<const u8> initial_data = { };
 };
 
-class Buffer {
+class Buffer : public core::RefCounted {
 public:
     explicit Buffer(const BufferDescriptor &desc)
         : m_size(desc.size)
@@ -40,14 +41,12 @@ public:
     {
     }
 
-    virtual ~Buffer() = default;
-
     u32 size() const { return m_size; }
     core::BitFlags<BufferUsage> usage() const { return m_usage; }
 
 private:
-    u32 m_size = 0;
-    core::BitFlags<BufferUsage> m_usage = BufferUsage::None;
+    u32 m_size;
+    core::BitFlags<BufferUsage> m_usage;
 };
 
-} // namespace he
+} // namespace he::rhi

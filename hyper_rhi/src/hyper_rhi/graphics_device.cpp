@@ -33,124 +33,55 @@ core::Result<core::NonNullOwnPtr<GraphicsDevice>>
     }
 }
 
-Buffer *GraphicsDevice::create_buffer(const BufferDescriptor &desc)
+core::Result<core::NonNullRefPtr<Buffer>> GraphicsDevice::create_buffer(const BufferDescriptor &desc)
 {
     validate_buffer_descriptor(desc);
     return create_buffer_impl(desc);
 }
 
-void GraphicsDevice::destroy_buffer(Buffer *buffer)
-{
-    HE_ASSERT(buffer != nullptr);
-    destroy_buffer_impl(buffer);
-}
-
-void GraphicsDevice::bind_buffer(const Buffer *buffer, const u32 slot) const
-{
-    HE_ASSERT(buffer != nullptr);
-    bind_buffer_impl(buffer, slot);
-}
-
-Shader *GraphicsDevice::create_shader(const ShaderDescriptor &desc)
+core::Result<core::NonNullRefPtr<Shader>> GraphicsDevice::create_shader(const ShaderDescriptor &desc)
 {
     validate_shader_descriptor(desc);
     return create_shader_impl(desc);
 }
 
-void GraphicsDevice::destroy_shader(Shader *shader)
-{
-    HE_ASSERT(shader != nullptr);
-    destroy_shader_impl(shader);
-}
-
-Sampler *GraphicsDevice::create_sampler(const SamplerDescriptor &desc)
+core::Result<core::NonNullRefPtr<Sampler>> GraphicsDevice::create_sampler(const SamplerDescriptor &desc)
 {
     validate_sampler_descriptor(desc);
     return create_sampler_impl(desc);
 }
 
-void GraphicsDevice::destroy_sampler(Sampler *sampler)
-{
-    HE_ASSERT(sampler != nullptr);
-    destroy_sampler_impl(sampler);
-}
-
-void GraphicsDevice::bind_sampler(const Sampler *sampler, const u32 slot) const
-{
-    HE_ASSERT(sampler != nullptr);
-    bind_sampler_impl(sampler, slot);
-}
-
-Texture *GraphicsDevice::create_texture(const TextureDescriptor &desc)
+core::Result<core::NonNullRefPtr<Texture>> GraphicsDevice::create_texture(const TextureDescriptor &desc)
 {
     validate_texture_descriptor(desc);
     return create_texture_impl(desc);
 }
 
-void GraphicsDevice::destroy_texture(Texture *texture)
-{
-    HE_ASSERT(texture != nullptr);
-    destroy_texture_impl(texture);
-}
-
-TextureView *GraphicsDevice::create_texture_view(const TextureViewDescriptor &desc)
+core::Result<core::NonNullRefPtr<TextureView>> GraphicsDevice::create_texture_view(const TextureViewDescriptor &desc)
 {
     validate_texture_view_descriptor(desc);
     return create_texture_view_impl(desc);
 }
 
-void GraphicsDevice::destroy_texture_view(TextureView *texture_view)
-{
-    HE_ASSERT(texture_view != nullptr);
-    destroy_texture_view_impl(texture_view);
-}
-
-void GraphicsDevice::bind_sampled_texture_view(const TextureView *texture_view, const u32 slot) const
-{
-    HE_ASSERT(texture_view != nullptr);
-    bind_sampled_texture_view_impl(texture_view, slot);
-}
-
-void GraphicsDevice::bind_storage_texture_view(const TextureView *texture_view, const u32 slot) const
-{
-    HE_ASSERT(texture_view != nullptr);
-    bind_storage_texture_view_impl(texture_view, slot);
-}
-
-PipelineLayout *GraphicsDevice::create_pipeline_layout(const PipelineLayoutDescriptor &desc)
+core::Result<core::NonNullRefPtr<PipelineLayout>>
+    GraphicsDevice::create_pipeline_layout(const PipelineLayoutDescriptor &desc)
 {
     validate_pipeline_layout_descriptor(desc);
     return create_pipeline_layout_impl(desc);
 }
 
-void GraphicsDevice::destroy_pipeline_layout(PipelineLayout *pipeline_layout)
-{
-    HE_ASSERT(pipeline_layout != nullptr);
-    destroy_pipeline_layout_impl(pipeline_layout);
-}
-
-ComputePipeline *GraphicsDevice::create_compute_pipeline(const ComputePipelineDescriptor &desc)
+core::Result<core::NonNullRefPtr<ComputePipeline>>
+    GraphicsDevice::create_compute_pipeline(const ComputePipelineDescriptor &desc)
 {
     validate_compute_pipeline_descriptor(desc);
     return create_compute_pipeline_impl(desc);
 }
 
-void GraphicsDevice::destroy_compute_pipeline(ComputePipeline *compute_pipeline)
-{
-    HE_ASSERT(compute_pipeline != nullptr);
-    destroy_compute_pipeline_impl(compute_pipeline);
-}
-
-RenderPipeline *GraphicsDevice::create_render_pipeline(const RenderPipelineDescriptor &desc)
+core::Result<core::NonNullRefPtr<RenderPipeline>>
+    GraphicsDevice::create_render_pipeline(const RenderPipelineDescriptor &desc)
 {
     validate_render_pipeline_descriptor(desc);
     return create_render_pipeline_impl(desc);
-}
-
-void GraphicsDevice::destroy_render_pipeline(RenderPipeline *render_pipeline)
-{
-    HE_ASSERT(render_pipeline != nullptr);
-    destroy_render_pipeline_impl(render_pipeline);
 }
 
 void GraphicsDevice::validate_buffer_descriptor(const BufferDescriptor &desc)
@@ -264,9 +195,6 @@ void GraphicsDevice::validate_compute_pipeline_descriptor(const ComputePipelineD
     if (desc.label.has_value()) {
         HE_ASSERT(!desc.label->empty());
     }
-
-    HE_ASSERT(desc.layout != nullptr);
-    HE_ASSERT(desc.shader != nullptr);
 }
 
 void GraphicsDevice::validate_render_pipeline_descriptor(const RenderPipelineDescriptor &desc)
@@ -274,10 +202,6 @@ void GraphicsDevice::validate_render_pipeline_descriptor(const RenderPipelineDes
     if (desc.label.has_value()) {
         HE_ASSERT(!desc.label->empty());
     }
-
-    HE_ASSERT(desc.layout != nullptr);
-    HE_ASSERT(desc.vertex_shader != nullptr);
-    HE_ASSERT(desc.fragment_shader != nullptr);
 
     HE_ASSERT(!desc.color_attachment_states.empty());
 

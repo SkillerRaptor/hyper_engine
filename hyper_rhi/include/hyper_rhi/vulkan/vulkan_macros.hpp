@@ -6,9 +6,14 @@
 
 #pragma once
 
-#include <hyper_core/assertion.hpp>
+#include <vulkan/vk_enum_string_helper.h>
 
-#define HE_VK_CHECK(expression)              \
-    do {                                     \
-        HE_ASSERT(expression == VK_SUCCESS); \
+#include <hyper_core/result.hpp>
+
+#define HE_VK_CHECK(expression, message)                             \
+    do {                                                             \
+        const VkResult _result = (expression);                       \
+        if (_result != VK_SUCCESS) [[unlikely]] {                    \
+            return HE_ERR(message ": {}", string_VkResult(_result)); \
+        }                                                            \
     } while (false)

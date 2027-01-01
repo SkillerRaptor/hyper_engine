@@ -11,9 +11,8 @@
 
 namespace he::rhi {
 
-VulkanSampler::VulkanSampler(const SamplerDescriptor &desc, const VkDevice device)
-    : Sampler(desc)
-    , m_device(device)
+core::Result<core::NonNullRefPtr<VulkanSampler>>
+    VulkanSampler::create(const SamplerDescriptor &desc, const VulkanDevice &device)
 {
     const VkSamplerCreateInfo create_info = {
         .sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO,
@@ -36,9 +35,12 @@ VulkanSampler::VulkanSampler(const SamplerDescriptor &desc, const VkDevice devic
         .unnormalizedCoordinates = VK_FALSE,
     };
 
-    HE_VK_CHECK(vkCreateSampler(m_device, &create_info, nullptr, &m_raw));
+    VkSampler raw = VK_NULL_HANDLE;
+    HE_VK_CHECK(vkCreateSampler(device.device(), &create_info, nullptr, &raw), "Failed to create vulkan sampler");
+
+    return core::adopt_non_null_ref(new VulkanSampler(desc, device.device(), raw));
 }
 
 VulkanSampler::~VulkanSampler() { vkDestroySampler(m_device, m_raw, nullptr); }
 
-} // namespace he
+} // namespace he::rhi

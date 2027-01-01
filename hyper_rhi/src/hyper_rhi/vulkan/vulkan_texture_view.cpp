@@ -12,9 +12,8 @@
 
 namespace he::rhi {
 
-VulkanTextureView::VulkanTextureView(const TextureViewDescriptor &desc, const VkDevice device)
-    : TextureView(desc)
-    , m_device(device)
+core::Result<core::NonNullRefPtr<VulkanTextureView>>
+    VulkanTextureView::create(const TextureViewDescriptor &desc, const VulkanDevice &device)
 {
     constexpr VkComponentMapping component_mapping = {
         .r = VK_COMPONENT_SWIZZLE_IDENTITY,
@@ -23,7 +22,7 @@ VulkanTextureView::VulkanTextureView(const TextureViewDescriptor &desc, const Vk
         .a = VK_COMPONENT_SWIZZLE_IDENTITY,
     };
 
-    const VulkanTexture *texture = static_cast<const VulkanTexture *>(desc.texture);
+    const VulkanTexture *texture = static_cast<const VulkanTexture *>(desc.texture.as_ptr());
     const Format format = texture->format();
 
     const u32 mip_levels = desc.mip_levels.value_or(texture->mip_levels() - desc.base_mip_level);
@@ -62,7 +61,12 @@ VulkanTextureView::VulkanTextureView(const TextureViewDescriptor &desc, const Vk
         .subresourceRange = subresource_range,
     };
 
-    HE_VK_CHECK(vkCreateImageView(m_device, &image_view_create_info, nullptr, &m_raw));
+    VkImageView raw = VK_NULL_HANDLE;
+    HE_VK_CHECK(
+        vkCreateImageView(device.device(), &image_view_create_info, nullptr, &raw),
+        "Failed to create vulkan image view");
+
+    return core::adopt_non_null_ref(new VulkanTextureView(desc, device.device(), raw));
 }
 
 VulkanTextureView::~VulkanTextureView() { vkDestroyImageView(m_device, m_raw, nullptr); }

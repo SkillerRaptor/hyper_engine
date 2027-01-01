@@ -15,11 +15,10 @@
 
 namespace he::rhi {
 
-VulkanRenderPipeline::VulkanRenderPipeline(const RenderPipelineDescriptor &desc, const VkDevice device)
-    : RenderPipeline(desc)
-    , m_device(device)
+core::Result<core::NonNullRefPtr<VulkanRenderPipeline>>
+    VulkanRenderPipeline::create(const RenderPipelineDescriptor &desc, const VulkanDevice &device)
 {
-    const VulkanShader *vertex_shader = static_cast<const VulkanShader *>(desc.vertex_shader);
+    const VulkanShader *vertex_shader = static_cast<const VulkanShader *>(desc.vertex_shader.as_ptr());
 
     const VkPipelineShaderStageCreateInfo vertex_pipeline_shader_stage_create_info = {
         .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
@@ -31,7 +30,7 @@ VulkanRenderPipeline::VulkanRenderPipeline(const RenderPipelineDescriptor &desc,
         .pSpecializationInfo = nullptr,
     };
 
-    const VulkanShader *fragment_shader = static_cast<const VulkanShader *>(desc.fragment_shader);
+    const VulkanShader *fragment_shader = static_cast<const VulkanShader *>(desc.fragment_shader.as_ptr());
 
     const VkPipelineShaderStageCreateInfo fragment_pipeline_shader_stage_create_info = {
         .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
@@ -205,7 +204,7 @@ VulkanRenderPipeline::VulkanRenderPipeline(const RenderPipelineDescriptor &desc,
         .stencilAttachmentFormat = VK_FORMAT_UNDEFINED,
     };
 
-    const VulkanPipelineLayout *pipeline_layout = static_cast<const VulkanPipelineLayout *>(desc.layout);
+    const VulkanPipelineLayout *pipeline_layout = static_cast<const VulkanPipelineLayout *>(desc.layout.as_ptr());
 
     const VkGraphicsPipelineCreateInfo graphics_pipeline_create_info = {
         .sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
@@ -229,8 +228,12 @@ VulkanRenderPipeline::VulkanRenderPipeline(const RenderPipelineDescriptor &desc,
         .basePipelineIndex = -1,
     };
 
+    VkPipeline raw = VK_NULL_HANDLE;
     HE_VK_CHECK(
-        vkCreateGraphicsPipelines(m_device, VK_NULL_HANDLE, 1, &graphics_pipeline_create_info, nullptr, &m_raw));
+        vkCreateGraphicsPipelines(device.device(), VK_NULL_HANDLE, 1, &graphics_pipeline_create_info, nullptr, &raw),
+        "Failed to create vulkan graphics pipeline");
+
+    return core::adopt_non_null_ref(new VulkanRenderPipeline(desc, device.device(), raw));
 }
 
 VulkanRenderPipeline::~VulkanRenderPipeline() { vkDestroyPipeline(m_device, m_raw, nullptr); }

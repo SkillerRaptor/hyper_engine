@@ -10,9 +10,8 @@
 
 namespace he::rhi {
 
-VulkanShader::VulkanShader(const ShaderDescriptor &desc, const VkDevice device)
-    : Shader(desc)
-    , m_device(device)
+core::Result<core::NonNullRefPtr<VulkanShader>>
+    VulkanShader::create(const ShaderDescriptor &desc, const VulkanDevice &device)
 {
     const VkShaderModuleCreateInfo create_info = {
         .sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
@@ -22,7 +21,12 @@ VulkanShader::VulkanShader(const ShaderDescriptor &desc, const VkDevice device)
         .pCode = reinterpret_cast<const uint32_t *>(desc.byte_code.data()),
     };
 
-    HE_VK_CHECK(vkCreateShaderModule(m_device, &create_info, nullptr, &m_raw));
+    VkShaderModule raw = VK_NULL_HANDLE;
+    HE_VK_CHECK(
+        vkCreateShaderModule(device.device(), &create_info, nullptr, &raw),
+        "Failed to create vulkan shader module");
+
+    return core::adopt_non_null_ref(new VulkanShader(desc, device.device(), raw));
 }
 
 VulkanShader::~VulkanShader() { vkDestroyShaderModule(m_device, m_raw, nullptr); }

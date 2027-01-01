@@ -11,7 +11,10 @@
 #include <string_view>
 #include <vector>
 
-#include "hyper_rhi/forward.hpp"
+#include <hyper_core/ref_counted.hpp>
+
+#include "hyper_rhi/pipeline_layout.hpp"
+#include "hyper_rhi/shader.hpp"
 #include "hyper_rhi/types.hpp"
 
 namespace he::rhi {
@@ -40,7 +43,7 @@ struct BlendState {
 
 struct ColorAttachmentState {
     Format format = Format::None;
-    BlendState blend_state = { };
+    BlendState blend_state;
 };
 
 struct DepthBiasState {
@@ -55,21 +58,21 @@ struct DepthStencilState {
     bool depth_write_enable = false;
     Format depth_format = Format::None;
     CompareOperation depth_compare_operation = CompareOperation::Less;
-    DepthBiasState depth_bias_state = { };
+    DepthBiasState depth_bias_state;
 };
 
 struct RenderPipelineDescriptor {
     std::optional<std::string_view> label = std::nullopt;
-    PipelineLayout *layout = nullptr;
-    Shader *vertex_shader = nullptr;
-    Shader *fragment_shader = nullptr;
-    PrimitiveState primitive_state = { };
-    MultisampleState multisample_state = { };
-    std::vector<ColorAttachmentState> color_attachment_states = { };
+    core::NonNullRefPtr<PipelineLayout> layout;
+    core::NonNullRefPtr<Shader> vertex_shader;
+    core::NonNullRefPtr<Shader> fragment_shader;
+    PrimitiveState primitive_state;
+    MultisampleState multisample_state;
+    std::vector<ColorAttachmentState> color_attachment_states;
     std::optional<DepthStencilState> depth_stencil_state = std::nullopt;
 };
 
-class RenderPipeline {
+class RenderPipeline : public core::RefCounted {
 public:
     explicit RenderPipeline(const RenderPipelineDescriptor &desc)
         : m_layout(desc.layout)
@@ -82,24 +85,22 @@ public:
     {
     }
 
-    virtual ~RenderPipeline() = default;
-
-    PipelineLayout *layout() const { return m_layout; }
-    Shader *vertex_shader() const { return m_vertex_shader; }
-    Shader *fragment_shader() const { return m_fragment_shader; }
+    const core::NonNullRefPtr<PipelineLayout> &layout() const { return m_layout; }
+    const core::NonNullRefPtr<Shader> &vertex_shader() const { return m_vertex_shader; }
+    const core::NonNullRefPtr<Shader> &fragment_shader() const { return m_fragment_shader; }
     PrimitiveState primitive_state() const { return m_primitive_state; }
     MultisampleState multisample_state() const { return m_multisample_state; }
     std::span<const ColorAttachmentState> color_attachment_states() const { return m_color_attachment_states; }
     std::optional<DepthStencilState> depth_stencil_state() const { return m_depth_stencil_state; }
 
 private:
-    PipelineLayout *m_layout = nullptr;
-    Shader *m_vertex_shader = nullptr;
-    Shader *m_fragment_shader = nullptr;
-    PrimitiveState m_primitive_state = { };
-    MultisampleState m_multisample_state = { };
-    std::vector<ColorAttachmentState> m_color_attachment_states = { };
-    std::optional<DepthStencilState> m_depth_stencil_state = std::nullopt;
+    core::NonNullRefPtr<PipelineLayout> m_layout;
+    core::NonNullRefPtr<Shader> m_vertex_shader;
+    core::NonNullRefPtr<Shader> m_fragment_shader;
+    PrimitiveState m_primitive_state;
+    MultisampleState m_multisample_state;
+    std::vector<ColorAttachmentState> m_color_attachment_states;
+    std::optional<DepthStencilState> m_depth_stencil_state;
 };
 
 } // namespace he::rhi

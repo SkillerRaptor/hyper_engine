@@ -9,6 +9,7 @@
 #include <optional>
 #include <string_view>
 
+#include <hyper_core/ref_counted.hpp>
 #include <hyper_core/types.hpp>
 
 namespace he::rhi {
@@ -18,19 +19,17 @@ struct PipelineLayoutDescriptor {
     u32 push_constant_size = 0;
 };
 
-class PipelineLayout {
+class PipelineLayout : public core::RefCounted {
 public:
     explicit PipelineLayout(const PipelineLayoutDescriptor &desc)
         : m_push_constant_size(desc.push_constant_size)
     {
     }
 
-    virtual ~PipelineLayout() = default;
-
     u32 push_constant_size() const { return m_push_constant_size; }
 
 private:
-    u32 m_push_constant_size = 0;
+    u32 m_push_constant_size;
 };
 
 } // namespace he::rhi

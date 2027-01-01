@@ -9,6 +9,8 @@
 #include <optional>
 #include <string_view>
 
+#include <hyper_core/ref_counted.hpp>
+
 #include "hyper_rhi/types.hpp"
 
 namespace he::rhi {
@@ -28,7 +30,7 @@ struct SamplerDescriptor {
     BorderColor border_color = BorderColor::TransparentBlack;
 };
 
-class Sampler {
+class Sampler : public core::RefCounted {
 public:
     explicit Sampler(const SamplerDescriptor &desc)
         : m_mag_filter(desc.mag_filter)
@@ -45,8 +47,6 @@ public:
     {
     }
 
-    virtual ~Sampler() = default;
-
     Filter mag_filter() const { return m_mag_filter; }
     Filter min_filter() const { return m_min_filter; }
     Filter mipmap_filter() const { return m_mipmap_filter; }
@@ -60,17 +60,17 @@ public:
     BorderColor border_color() const { return m_border_color; }
 
 private:
-    Filter m_mag_filter = Filter::Linear;
-    Filter m_min_filter = Filter::Linear;
-    Filter m_mipmap_filter = Filter::Linear;
-    AddressMode m_address_mode_u = AddressMode::ClampToEdge;
-    AddressMode m_address_mode_v = AddressMode::ClampToEdge;
-    AddressMode m_address_mode_w = AddressMode::ClampToEdge;
-    bool m_compare_enable = false;
-    CompareOperation m_compare_operation = CompareOperation::Less;
-    f32 m_min_lod = 0.0f;
-    f32 m_max_lod = 1.0f;
-    BorderColor m_border_color = BorderColor::TransparentBlack;
+    Filter m_mag_filter;
+    Filter m_min_filter;
+    Filter m_mipmap_filter;
+    AddressMode m_address_mode_u;
+    AddressMode m_address_mode_v;
+    AddressMode m_address_mode_w;
+    bool m_compare_enable;
+    CompareOperation m_compare_operation;
+    f32 m_min_lod;
+    f32 m_max_lod;
+    BorderColor m_border_color;
 };
 
 } // namespace he::rhi

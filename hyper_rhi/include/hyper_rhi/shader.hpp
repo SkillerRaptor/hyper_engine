@@ -11,6 +11,8 @@
 #include <string>
 #include <string_view>
 
+#include <hyper_core/ref_counted.hpp>
+
 #include "hyper_rhi/types.hpp"
 
 namespace he::rhi {
@@ -19,10 +21,10 @@ struct ShaderDescriptor {
     std::optional<std::string_view> label = std::nullopt;
     ShaderType type = ShaderType::Compute;
     std::string_view entry;
-    std::span<const u8> byte_code = { };
+    std::span<const u8> byte_code;
 };
 
-class Shader {
+class Shader : public core::RefCounted {
 public:
     explicit Shader(const ShaderDescriptor &desc)
         : m_type(desc.type)
@@ -30,13 +32,11 @@ public:
     {
     }
 
-    virtual ~Shader() = default;
-
     ShaderType type() const { return m_type; }
     std::string_view entry() const { return m_entry; }
 
 private:
-    ShaderType m_type = ShaderType::Compute;
+    ShaderType m_type;
     std::string m_entry;
 };
 

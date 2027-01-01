@@ -11,9 +11,8 @@
 
 namespace he::rhi {
 
-VulkanTexture::VulkanTexture(const TextureDescriptor &desc, const VmaAllocator allocator)
-    : Texture(desc)
-    , m_allocator(allocator)
+core::Result<core::NonNullRefPtr<VulkanTexture>>
+    VulkanTexture::create(const TextureDescriptor &desc, const VulkanDevice &device)
 {
     const VkExtent3D extent = {
         .width = desc.extent.width,
@@ -50,7 +49,13 @@ VulkanTexture::VulkanTexture(const TextureDescriptor &desc, const VmaAllocator a
         .priority = 0,
     };
 
-    HE_VK_CHECK(vmaCreateImage(m_allocator, &create_info, &allocation_create_info, &m_raw, &m_allocation, nullptr));
+    VkImage raw = VK_NULL_HANDLE;
+    VmaAllocation allocation = VK_NULL_HANDLE;
+    HE_VK_CHECK(
+        vmaCreateImage(device.allocator(), &create_info, &allocation_create_info, &raw, &allocation, nullptr),
+        "Failed to create vulkan image");
+
+    return core::adopt_non_null_ref(new VulkanTexture(desc, device.allocator(), raw, allocation));
 }
 
 VulkanTexture::~VulkanTexture() { vmaDestroyImage(m_allocator, m_raw, m_allocation); }
