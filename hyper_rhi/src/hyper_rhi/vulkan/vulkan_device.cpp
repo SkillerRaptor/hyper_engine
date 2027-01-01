@@ -223,6 +223,7 @@ core::Result<VulkanDevice::LogicalDevice>
         .descriptorBindingPartiallyBound = VK_TRUE,
         .descriptorBindingVariableDescriptorCount = VK_TRUE,
         .runtimeDescriptorArray = VK_TRUE,
+        .scalarBlockLayout = VK_TRUE,
         .timelineSemaphore = VK_TRUE,
     };
 
