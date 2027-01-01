@@ -53,40 +53,36 @@ core::Result<Engine> Engine::create()
 
 void Engine::run()
 {
-    constexpr f32 delta_time = 1.0f / 60.0f;
+    constexpr f32 fixed_delta_time = 1.0f / 60.0f;
 
-    f32 total_time = 0.0f;
     f32 accumulator = 0.0f;
     std::chrono::time_point<std::chrono::steady_clock> current_time = std::chrono::steady_clock::now();
     while (!m_window->is_close_requested()) {
         const std::chrono::time_point<std::chrono::steady_clock> new_time = std::chrono::steady_clock::now();
-        const std::chrono::duration<f32> frame_time = new_time - current_time;
+        const f32 frame_time = std::chrono::duration<f32>(new_time - current_time).count();
         current_time = new_time;
 
-        accumulator += frame_time.count();
+        accumulator += std::min(frame_time, 0.25f);
 
-        m_window->update();
-        m_input.update();
-
-        while (accumulator >= delta_time) {
-            // Fixed Update
-            fixed_update(delta_time);
-
-            accumulator -= delta_time;
-            total_time += delta_time;
+        while (accumulator >= fixed_delta_time) {
+            fixed_update(fixed_delta_time);
+            accumulator -= fixed_delta_time;
         }
 
-        // Update
-        update(delta_time);
-
-        // Render
+        update(frame_time);
         render();
     }
 }
 
 void Engine::fixed_update(const f32 delta_time) { (void) delta_time; }
 
-void Engine::update(const f32 delta_time) { (void) delta_time; }
+void Engine::update(const f32 delta_time)
+{
+    (void) delta_time;
+
+    m_window->update();
+    m_input.update();
+}
 
 void Engine::render() const { }
 
